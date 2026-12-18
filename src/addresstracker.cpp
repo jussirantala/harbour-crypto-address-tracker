@@ -1,0 +1,817 @@
+// harbour-crypto-address-tracker, GPL-3.0-or-later.
+#include "addresstracker.h"
+
+#include <QDir>
+#include <QJsonArray>
+#include <QJsonObject>
+#include <QLocale>
+#include <QRunnable>
+#include <QStandardPaths>
+#include <QThreadPool>
+#include <QtMath>
+#include <QNetworkAccessManager>
+#include <QNetworkProxy>
+#include <QNetworkRequest>
+#include <QVariantMap>
+
+#include "currency.h"
+#include "esplora.h"
+
+#ifndef APP_VERSION
+#define APP_VERSION "dev"
+#endif
+
+namespace {
+
+const int RequestTimeoutMs = 15000;
+// whole coins as a double: only for the fiat value, never for showing the coin amount
+double coins(qint64 units, int decimals)
+{
+    return double(units) / qPow(10.0, decimals);
+}
+
+const char *const UserAgent = "harbour-crypto-address-tracker/" APP_VERSION;
+
+} // namespace
+
+namespace {
+
+class FnRunnable : public QRunnable
+{
+public:
+    explicit FnRunnable(std::function<void()> fn) : m_fn(fn) {}
+    void run() override { m_fn(); }
+private:
+    std::function<void()> m_fn;
+};
+
+const int ValidIntervals[] = { 0, 5, 15, 30, 60 };
+const int RetrySeconds = 60;        // after a refresh where nothing could be loaded
+
+} // namespace
+
+AddressTracker::AddressTracker(const QString &dataDir, const Vault::Options &vaultOptions, QObject *parent)
+    : QObject(parent)
+{
+    const QString dir = dataDir.isEmpty() ? QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) : dataDir;
+    m_vault.reset(new Vault(QDir(dir).filePath(QStringLiteral("addresses.json")), vaultOptions));
+    m_timeout.setSingleShot(true);
+    m_timeout.setInterval(RequestTimeoutMs);
+    connect(&m_timeout, &QTimer::timeout, this, [this]() {
+        if (m_reply) {
+            m_timedOut = true;
+            m_reply->abort();
+        }
+    });
+    m_gap.setSingleShot(true);
+    connect(&m_gap, &QTimer::timeout, this, &AddressTracker::processNext);
+    connect(this, &AddressTracker::pinWorkFinished, this, &AddressTracker::finishPin, Qt::QueuedConnection);
+    connect(&m_schedule, &RefreshSchedule::due, this, [this]() { autoRefreshDue(); });
+    loadProxy();
+    const QString cur = m_settings.value(QStringLiteral("display/currency"), Currency::defaultCode()).toString();
+    m_currency = Currency::isSupported(cur) ? cur : Currency::defaultCode();
+    m_lockWhenLeaving = m_settings.value(QStringLiteral("security/lockWhenLeaving"), false).toBool();
+    const int minutes = m_settings.value(QStringLiteral("refresh/minutes"), 15).toInt();
+    for (int v : ValidIntervals) {
+        if (v == minutes)
+            m_refreshMinutes = minutes;
+    }
+}
+
+AddressTracker::~AddressTracker()
+{
+    QThreadPool::globalInstance()->waitForDone();
+}
+
+// ---- PIN, lock -----------------------------------------------------------------------
+
+void AddressTracker::startPin(const QString &op, std::function<int()> work)
+{
+    if (m_pinBusy)
+        return;
+    m_pinBusy = true;
+    emit pinBusyChanged();
+    QThreadPool::globalInstance()->start(new FnRunnable([this, op, work]() {
+        const int error = work();
+        const int wait = m_vault->waitSeconds();
+        emit pinWorkFinished(op, error, wait);      // queued: handled on the UI thread
+    }));
+}
+
+void AddressTracker::unlock(const QString &pin)
+{
+    if (unlocked() || m_pinBusy)
+        return;
+    startPin(QStringLiteral("unlock"), [this, pin]() { return int(m_vault->unlock(pin)); });
+}
+
+void AddressTracker::createWallet(const QString &pin)
+{
+    if (unlocked() || m_pinBusy)
+        return;
+    startPin(QStringLiteral("create"), [this, pin]() { return int(m_vault->create(pin)); });
+}
+
+void AddressTracker::changePin(const QString &oldPin, const QString &newPin)
+{
+    if (!unlocked() || m_pinBusy)
+        return;
+    startPin(QStringLiteral("changePin"), [this, oldPin, newPin]() { return int(m_vault->changePin(oldPin, newPin)); });
+}
+
+void AddressTracker::finishPin(const QString &op, int error, int wait)
+{
+    m_pinBusy = false;
+    emit pinBusyChanged();
+    const Vault::Error e = Vault::Error(error);
+    if (e == Vault::NoError && op != QLatin1String("changePin")) {
+        applyVaultData();
+        emit walletExistsChanged();
+        emit unlockedChanged();
+        rearm();
+    }
+    if (m_lockAfterPin) {
+        m_lockAfterPin = false;
+        lock();
+    } else if (m_lockWhenLeaving && !m_appActive && unlocked()) {
+        lock();                         // the PIN check ended after the app went to the background
+    }
+    emit pinFinished(op, Vault::errorCode(e), wait);
+}
+
+void AddressTracker::lock()
+{
+    if (m_pinBusy) {                    // an unlock is running: lock as soon as it ends
+        m_lockAfterPin = true;
+        return;
+    }
+    m_schedule.stop();
+    m_gap.stop();
+    m_timeout.stop();
+    if (m_reply) {
+        QNetworkReply *r = m_reply;
+        m_reply = nullptr;              // onFinished would treat the abort as a result
+        r->disconnect(this);
+        r->abort();
+        r->deleteLater();
+    }
+    m_jobs.clear();
+    m_job = Job();
+    const bool wasUnlocked = unlocked();
+    m_vault->lock();
+    m_entries.clear();
+    m_prices.clear();
+    m_priceErrors.clear();
+    m_lastRefresh = 0;
+    m_anySuccess = false;
+    setBusy(false);
+    emit entriesChanged();
+    if (wasUnlocked)
+        emit unlockedChanged();
+}
+
+void AddressTracker::setLockWhenLeaving(bool enabled)
+{
+    if (enabled == m_lockWhenLeaving)
+        return;
+    m_lockWhenLeaving = enabled;
+    m_settings.setValue(QStringLiteral("security/lockWhenLeaving"), enabled);
+    m_settings.sync();
+    emit lockWhenLeavingChanged();
+}
+
+void AddressTracker::setAppActive(bool active)
+{
+    m_appActive = active;
+    if (!active && m_lockWhenLeaving)
+        lock();                         // also defers itself while a PIN check runs
+}
+
+void AddressTracker::resetWallet()
+{
+    if (m_pinBusy)
+        return;
+    lock();
+    m_vault->deleteAll();
+    emit walletExistsChanged();
+}
+
+QVariantList AddressTracker::currencies() const
+{
+    QVariantList list;
+    const QStringList all = Currency::codes();
+    for (const QString &code : all) {
+        QVariantMap m;
+        m.insert(QStringLiteral("code"), code);
+        m.insert(QStringLiteral("symbol"), Currency::symbol(code));
+        list.append(m);
+    }
+    return list;
+}
+
+void AddressTracker::setCurrency(const QString &code)
+{
+    if (!Currency::isSupported(code) || code == m_currency)
+        return;
+    m_currency = code;
+    m_settings.setValue(QStringLiteral("display/currency"), code);
+    m_settings.sync();
+    m_prices.clear();                   // nothing computed with the old price may stay on screen
+    m_priceErrors.clear();
+    for (int i = m_jobs.size() - 1; i >= 0; --i) {
+        if (m_jobs.at(i).address.isEmpty())
+            m_jobs.removeAt(i);         // queued prices of the old currency
+    }
+    emit currencyChanged();
+    emit entriesChanged();
+    if (!unlocked())
+        return;
+    persist();
+    const QList<const Chain *> all = Chain::all();
+    for (const Chain *c : all) {
+        bool used = false;
+        for (const Entry &e : m_entries)
+            used = used || e.chain == c;
+        if (!used)
+            continue;
+        Job job;
+        job.chain = c;
+        job.currency = m_currency;
+        enqueue(job, true);
+    }
+}
+
+void AddressTracker::setRefreshMinutes(int minutes)
+{
+    bool valid = false;
+    for (int v : ValidIntervals)
+        valid = valid || v == minutes;
+    if (!valid || minutes == m_refreshMinutes)
+        return;
+    m_refreshMinutes = minutes;
+    m_settings.setValue(QStringLiteral("refresh/minutes"), minutes);
+    m_settings.sync();
+    emit refreshMinutesChanged();
+    rearm();
+}
+
+void AddressTracker::rearm(bool afterFailure)
+{
+    m_schedule.stop();
+    if (!unlocked() || m_refreshMinutes <= 0)
+        return;
+    const int interval = m_refreshMinutes * 60;
+    m_schedule.arm(afterFailure ? qMin(RetrySeconds, interval) : interval);
+}
+
+bool AddressTracker::autoRefreshDue()
+{
+    if (!unlocked() || m_pinBusy) {
+        m_schedule.stop();              // never while locked
+        return false;
+    }
+    if (m_busy) {                       // never on top of a running refresh: its end re-arms
+        return false;
+    }
+    refresh();
+    if (!m_busy)                        // nothing to fetch
+        rearm();
+    return m_busy;
+}
+
+// ---- list and persistence ------------------------------------------------------------
+
+void AddressTracker::applyVaultData()
+{
+    m_entries.clear();
+    m_prices.clear();
+    const QJsonObject data = m_vault->data();
+    const QJsonObject cache = data.value(QLatin1String("cache")).toObject();
+    const QJsonObject balances = cache.value(QLatin1String("balances")).toObject();
+    const QJsonObject prices = cache.value(QLatin1String("prices")).toObject();
+    const QJsonArray list = data.value(QLatin1String("addresses")).toArray();
+    for (const QJsonValue &v : list) {
+        const QJsonObject o = v.toObject();
+        Entry e;
+        e.chain = Chain::byId(o.value(QLatin1String("chain")).toString(QStringLiteral("btc")));
+        e.address = o.value(QLatin1String("address")).toString();
+        e.label = o.value(QLatin1String("label")).toString();
+        if (!e.chain || e.address.isEmpty() || indexOf(e.chain, e.address) >= 0)
+            continue;
+        const QJsonObject b = balances.value(e.chain->id() + QLatin1Char(':') + e.address).toObject();
+        bool ok1 = false, ok2 = false;
+        const qint64 confirmed = b.value(QLatin1String("c")).toString().toLongLong(&ok1);
+        const qint64 pending = b.value(QLatin1String("p")).toString().toLongLong(&ok2);
+        if (ok1 && ok2) {               // last known value, until the next refresh replaces it
+            e.balance.ok = true;
+            e.balance.confirmed = confirmed;
+            e.balance.pending = pending;
+            e.state = Ok;
+        }
+        m_entries.append(e);
+    }
+    const bool pricesMatch = cache.value(QLatin1String("currency")).toString() == m_currency;
+    for (auto it = prices.constBegin(); pricesMatch && it != prices.constEnd(); ++it) {
+        bool ok = false;
+        const double p = it.value().toString().toDouble(&ok);
+        if (ok && p > 0)
+            m_prices.insert(it.key(), p);
+    }
+    m_lastRefresh = qint64(cache.value(QLatin1String("lastRefresh")).toString().toLongLong());
+    emit entriesChanged();
+}
+
+// Everything secret (addresses, labels, balances, prices, times) goes into the encrypted file.
+bool AddressTracker::persist()
+{
+    if (!unlocked())
+        return false;
+    QJsonArray list;
+    QJsonObject balances, prices;
+    for (const Entry &e : m_entries) {
+        QJsonObject o;
+        o.insert(QStringLiteral("chain"), e.chain->id());
+        o.insert(QStringLiteral("address"), e.address);
+        o.insert(QStringLiteral("label"), e.label);
+        list.append(o);
+        if (e.state == Ok) {
+            QJsonObject b;
+            b.insert(QStringLiteral("c"), QString::number(e.balance.confirmed));
+            b.insert(QStringLiteral("p"), QString::number(e.balance.pending));
+            balances.insert(e.chain->id() + QLatin1Char(':') + e.address, b);
+        }
+    }
+    for (auto it = m_prices.constBegin(); it != m_prices.constEnd(); ++it)
+        prices.insert(it.key(), QString::number(it.value(), 'g', 17));
+    QJsonObject cache;
+    cache.insert(QStringLiteral("balances"), balances);
+    cache.insert(QStringLiteral("prices"), prices);
+    cache.insert(QStringLiteral("currency"), m_currency);
+    cache.insert(QStringLiteral("lastRefresh"), QString::number(m_lastRefresh));
+    QJsonObject data;
+    data.insert(QStringLiteral("addresses"), list);
+    data.insert(QStringLiteral("cache"), cache);
+    m_vault->setData(data);
+    return m_vault->save() == Vault::NoError;
+}
+
+int AddressTracker::indexOf(const Chain *chain, const QString &address) const
+{
+    for (int i = 0; i < m_entries.size(); ++i) {
+        if (m_entries.at(i).chain == chain && m_entries.at(i).address == address)
+            return i;
+    }
+    return -1;
+}
+
+QString AddressTracker::addressProblem(const QString &chainId, const QString &input) const
+{
+    const Chain *chain = Chain::byId(chainId);
+    if (!chain)
+        return tr("Unknown blockchain");
+    const QString address = chain->normalizeAddress(input);
+    if (!chain->isValidAddress(address))
+        return tr("Not a valid %1 address (mainnet only)").arg(chain->name());
+    if (indexOf(chain, address) >= 0)
+        return tr("This address is already in the list");
+    return QString();
+}
+
+QString AddressTracker::addAddress(const QString &chainId, const QString &input, const QString &label)
+{
+    if (!unlocked())
+        return tr("The app is locked");
+    const QString problem = addressProblem(chainId, input);
+    if (!problem.isEmpty())
+        return problem;
+    Entry e;
+    e.chain = Chain::byId(chainId);
+    e.address = e.chain->normalizeAddress(input);
+    e.label = label.simplified();
+    m_entries.append(e);
+    if (!persist()) {
+        m_entries.removeLast();
+        return tr("Could not save the addresses");
+    }
+    emit entriesChanged();
+    if (!m_prices.contains(e.chain->id())) {
+        Job priceJob;
+        priceJob.chain = e.chain;
+        priceJob.currency = m_currency;
+        enqueue(priceJob);
+    }
+    Job job;
+    job.chain = e.chain;
+    job.address = e.address;
+    enqueue(job);
+    m_entries[m_entries.size() - 1].state = Loading;
+    emit entriesChanged();
+    return QString();
+}
+
+void AddressTracker::setLabel(int index, const QString &label)
+{
+    if (!unlocked() || index < 0 || index >= m_entries.size())
+        return;
+    const QString previous = m_entries[index].label;
+    m_entries[index].label = label.simplified();
+    if (!persist())
+        m_entries[index].label = previous;
+    emit entriesChanged();
+}
+
+void AddressTracker::removeAt(int index)
+{
+    if (!unlocked() || index < 0 || index >= m_entries.size())
+        return;
+    const Entry removed = m_entries.takeAt(index);
+    for (int i = m_jobs.size() - 1; i >= 0; --i) {
+        if (m_jobs.at(i).chain == removed.chain && m_jobs.at(i).address == removed.address)
+            m_jobs.removeAt(i);
+    }
+    if (!persist()) {
+        m_entries.insert(index, removed);
+        emit entriesChanged();
+        return;
+    }
+    emit entriesChanged();
+}
+
+// ---- settings: API base --------------------------------------------------------------
+
+QString AddressTracker::baseUrl(const QString &chainId) const
+{
+    return m_settings.value(QStringLiteral("baseUrl/") + chainId).toString();
+}
+
+QString AddressTracker::defaultBaseUrl(const QString &chainId) const
+{
+    const Chain *chain = Chain::byId(chainId);
+    return chain ? chain->defaultBase() : QString();
+}
+
+void AddressTracker::loadProxy()
+{
+    m_proxy.enabled = m_settings.value(QStringLiteral("proxy/enabled"), false).toBool();
+    m_proxy.type = m_settings.value(QStringLiteral("proxy/type"), QStringLiteral("socks5")).toString();
+    m_proxy.host = m_settings.value(QStringLiteral("proxy/host")).toString();
+    m_proxy.port = m_settings.value(QStringLiteral("proxy/port"), 0).toInt();
+    if (Privacy::checkProxy(m_proxy) != Privacy::ProxyProblem::None)
+        m_proxy.enabled = false;
+}
+
+QString AddressTracker::settingsProblem(const QString &chainId, const QString &baseText, bool proxyEnabled,
+                                        const QString &proxyType, const QString &proxyHost,
+                                        const QString &proxyPort) const
+{
+    if (!Chain::byId(chainId))
+        return tr("Unknown blockchain");
+    Privacy::ProxySettings proxy;
+    proxy.enabled = proxyEnabled;
+    proxy.type = proxyType;
+    proxy.host = proxyHost.trimmed();
+    bool portOk = false;
+    proxy.port = proxyPort.trimmed().toInt(&portOk);
+    if (proxyEnabled && !portOk)
+        proxy.port = 0;
+    switch (Privacy::checkProxy(proxy)) {
+    case Privacy::ProxyProblem::BadType: return tr("Unknown proxy type");
+    case Privacy::ProxyProblem::BadHost: return tr("Enter the proxy host name or IP address");
+    case Privacy::ProxyProblem::BadPort: return tr("Enter a proxy port from 1 to 65535");
+    case Privacy::ProxyProblem::None: break;
+    }
+    if (!baseText.trimmed().isEmpty()) {
+        QString normalized;
+        if (!Esplora::normalizeBaseUrl(baseText, &normalized))
+            return tr("Enter an http:// or https:// address");
+        if (!Privacy::baseAllowed(normalized, proxy))
+            return tr("A .onion server needs a SOCKS5 proxy");
+    }
+    return QString();
+}
+
+QString AddressTracker::saveSettings(const QString &chainId, const QString &baseText, bool proxyEnabled,
+                                     const QString &proxyType, const QString &proxyHost, const QString &proxyPort)
+{
+    const QString problem = settingsProblem(chainId, baseText, proxyEnabled, proxyType, proxyHost, proxyPort);
+    if (!problem.isEmpty())
+        return problem;
+    const QString key = QStringLiteral("baseUrl/") + chainId;
+    QString normalized;
+    if (Esplora::normalizeBaseUrl(baseText, &normalized))
+        m_settings.setValue(key, normalized);
+    else
+        m_settings.remove(key);
+    m_proxy.enabled = proxyEnabled;
+    m_proxy.type = proxyType;
+    m_proxy.host = proxyHost.trimmed();
+    m_proxy.port = proxyPort.trimmed().toInt();
+    m_settings.setValue(QStringLiteral("proxy/enabled"), m_proxy.enabled);
+    m_settings.setValue(QStringLiteral("proxy/type"), m_proxy.type);
+    m_settings.setValue(QStringLiteral("proxy/host"), m_proxy.host);
+    m_settings.setValue(QStringLiteral("proxy/port"), m_proxy.port);
+    m_settings.sync();
+    return QString();
+}
+
+QString AddressTracker::effectiveBase(const Chain *chain) const
+{
+    const QString custom = baseUrl(chain->id());
+    return custom.isEmpty() ? chain->defaultBase() : custom;
+}
+
+// ---- view data -----------------------------------------------------------------------
+
+QVariantList AddressTracker::chains() const
+{
+    QVariantList list;
+    const QList<const Chain *> all = Chain::all();
+    for (const Chain *c : all) {
+        QVariantMap m;
+        m.insert(QStringLiteral("id"), c->id());
+        m.insert(QStringLiteral("name"), c->name());
+        m.insert(QStringLiteral("symbol"), c->symbol());
+        list.append(m);
+    }
+    return list;
+}
+
+QVariantList AddressTracker::entries() const
+{
+    const QLocale loc;
+    QVariantList list;
+    for (const Entry &e : m_entries) {
+        QVariantMap m;
+        m.insert(QStringLiteral("chain"), e.chain->id());
+        m.insert(QStringLiteral("symbol"), e.chain->symbol());
+        m.insert(QStringLiteral("address"), e.address);
+        m.insert(QStringLiteral("label"), e.label);
+        m.insert(QStringLiteral("loading"), e.state == Loading);
+        m.insert(QStringLiteral("failed"), e.state == Failed);
+        m.insert(QStringLiteral("error"), e.error);
+        QString confirmed, pending, fiat;
+        if (e.state == Ok) {
+            confirmed = Esplora::formatUnits(e.balance.confirmed, e.chain->decimals(), loc.decimalPoint());
+            if (e.balance.pending != 0)
+                pending = Esplora::formatUnits(e.balance.pending, e.chain->decimals(), loc.decimalPoint(), true);
+            if (m_prices.contains(e.chain->id()))
+                fiat = Currency::format(coins(e.balance.confirmed, e.chain->decimals()) * m_prices.value(e.chain->id()),
+                                        m_currency, loc);
+        }
+        m.insert(QStringLiteral("confirmedText"), confirmed);
+        m.insert(QStringLiteral("pendingText"), pending);
+        m.insert(QStringLiteral("fiatText"), fiat);
+        list.append(m);
+    }
+    return list;
+}
+
+QString AddressTracker::totalsText() const
+{
+    const QLocale loc;
+    QStringList parts;
+    const QList<const Chain *> all = Chain::all();
+    for (const Chain *c : all) {
+        qint64 sum = 0;
+        bool any = false;
+        for (const Entry &e : m_entries) {
+            if (e.chain == c && e.state == Ok) {
+                sum += e.balance.confirmed;
+                any = true;
+            }
+        }
+        if (any)
+            parts << Esplora::formatUnits(sum, c->decimals(), loc.decimalPoint()) + QLatin1Char(' ') + c->symbol();
+    }
+    return parts.join(QStringLiteral(" + "));
+}
+
+QString AddressTracker::totalFiatText() const
+{
+    double total = 0;
+    bool any = false;
+    for (const Entry &e : m_entries) {
+        if (e.state != Ok)
+            continue;
+        if (!m_prices.contains(e.chain->id()))
+            return QString();
+        total += coins(e.balance.confirmed, e.chain->decimals()) * m_prices.value(e.chain->id());
+        any = true;
+    }
+    return any ? Currency::format(total, m_currency) : QString();
+}
+
+int AddressTracker::incompleteCount() const
+{
+    int n = 0;
+    for (const Entry &e : m_entries) {
+        if (e.state != Ok)
+            ++n;
+    }
+    return n;
+}
+
+QString AddressTracker::priceError() const
+{
+    for (auto it = m_priceErrors.constBegin(); it != m_priceErrors.constEnd(); ++it) {
+        if (!it.value().isEmpty())
+            return it.value();
+    }
+    return QString();
+}
+
+// ---- requests ------------------------------------------------------------------------
+
+void AddressTracker::setBusy(bool busy)
+{
+    if (m_busy == busy)
+        return;
+    m_busy = busy;
+    emit busyChanged();
+}
+
+void AddressTracker::refresh()
+{
+    if (m_busy || !unlocked())
+        return;
+    m_anySuccess = false;
+    const QList<const Chain *> all = Chain::all();
+    for (const Chain *c : all) {
+        bool used = false;
+        for (const Entry &e : m_entries)
+            used = used || e.chain == c;
+        if (used) {
+            Job job;
+            job.chain = c;
+            job.currency = m_currency;
+            m_jobs.append(job);
+        }
+    }
+    for (Entry &e : m_entries) {
+        e.state = Loading;
+        e.error.clear();
+        Job job;
+        job.chain = e.chain;
+        job.address = e.address;
+        m_jobs.append(job);
+    }
+    if (m_jobs.isEmpty())
+        return;
+    Privacy::shuffle(&m_jobs);          // the server should not learn the list order
+    emit entriesChanged();
+    if (!m_busy) {
+        setBusy(true);
+        scheduleNext(0);
+    }
+}
+
+void AddressTracker::enqueue(const Job &job, bool front)
+{
+    if (front)
+        m_jobs.prepend(job);
+    else
+        m_jobs.append(job);
+    if (!m_busy) {
+        setBusy(true);
+        scheduleNext(0);
+    }
+}
+
+void AddressTracker::scheduleNext(int delayMs)
+{
+    m_gap.start(delayMs);
+}
+
+void AddressTracker::processNext()
+{
+    if (m_reply)
+        return;
+    while (!m_jobs.isEmpty()) {
+        m_job = m_jobs.takeFirst();
+        if (m_job.address.isEmpty() || indexOf(m_job.chain, m_job.address) >= 0) {
+            startRequest();
+            return;
+        }
+    }
+    if (m_anySuccess)
+        m_lastRefresh = QDateTime::currentMSecsSinceEpoch();
+    setBusy(false);
+    emit entriesChanged();
+    if (unlocked()) {
+        persist();                      // keep the last known balances in the encrypted file
+        rearm(!m_anySuccess);           // next background refresh counts from the end of this one
+    }
+}
+
+void AddressTracker::startRequest()
+{
+    const QString base = m_job.retried ? m_job.chain->fallbackBase() : effectiveBase(m_job.chain);
+    const bool isPrice = m_job.address.isEmpty();
+
+    // fail closed: a .onion name must never reach a resolver or a non-SOCKS5 path
+    if (!isPrice && !Privacy::baseAllowed(base, m_proxy)) {
+        Balance failed;
+        failed.error = tr("A .onion server needs a SOCKS5 proxy");
+        finishJob(failed, FiatPrice(), false);
+        scheduleNext(Privacy::randomDelayMs());
+        return;
+    }
+
+    const QUrl url = isPrice ? m_job.chain->priceUrl(m_job.currency) : m_job.chain->balanceUrl(base, m_job.address);
+    QNetworkRequest req(url);
+    req.setHeader(QNetworkRequest::UserAgentHeader, QString::fromLatin1(UserAgent));
+    // a new manager per request: no shared connection, so every request has its own proxy
+    // credentials (own Tor circuit) and nothing is reused between addresses
+    QNetworkAccessManager *nam = new QNetworkAccessManager(this);
+    nam->setProxy(Privacy::makeProxy(m_proxy));
+    m_timedOut = false;
+    m_reply = nam->get(req);
+    m_timeout.start();
+    QNetworkReply *reply = m_reply;
+    connect(reply, &QNetworkReply::finished, this, [this, reply, nam]() {
+        onFinished(reply);
+        nam->deleteLater();
+    });
+}
+
+static bool isProxyError(QNetworkReply::NetworkError e)
+{
+    return e == QNetworkReply::ProxyConnectionRefusedError || e == QNetworkReply::ProxyConnectionClosedError
+        || e == QNetworkReply::ProxyNotFoundError || e == QNetworkReply::ProxyTimeoutError
+        || e == QNetworkReply::ProxyAuthenticationRequiredError || e == QNetworkReply::UnknownProxyError;
+}
+
+void AddressTracker::onFinished(QNetworkReply *reply)
+{
+    m_timeout.stop();
+    m_reply = nullptr;
+    reply->deleteLater();
+    const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+    const QByteArray body = reply->readAll();
+    const bool isPrice = m_job.address.isEmpty();
+    const bool proxyFailure = m_proxy.enabled && status == 0 && isProxyError(reply->error());
+
+    Privacy::Attempt attempt;
+    attempt.httpStatus = status;
+    attempt.proxyFailure = proxyFailure;
+    attempt.customBase = !baseUrl(m_job.chain->id()).isEmpty();
+    attempt.onionBase = Privacy::isOnionBase(effectiveBase(m_job.chain));
+    attempt.alreadyRetried = m_job.retried;
+    attempt.hasFallback = !isPrice && !m_job.chain->fallbackBase().isEmpty();
+    if (Privacy::shouldRetryWithFallback(attempt)) {
+        Job retry = m_job;
+        retry.retried = true;
+        m_jobs.prepend(retry);
+        scheduleNext(Privacy::randomDelayMs());
+        return;
+    }
+
+    Balance balance;
+    FiatPrice price;
+    if (status == 0) {
+        QString why = m_timedOut ? tr("Request timed out") : reply->errorString();
+        if (proxyFailure)
+            why = tr("Proxy error: %1").arg(why);
+        balance.error = price.error = why;
+    } else if (isPrice) {
+        if (status >= 200 && status < 300)
+            price = m_job.chain->parsePrice(body);
+        if (!price.ok && price.error.isEmpty())
+            price.error = tr("HTTP error %1").arg(status);
+    } else {
+        balance = m_job.chain->parseBalance(body);
+        if (status < 200 || status >= 300) {
+            balance.ok = false;
+            if (balance.error.isEmpty())
+                balance.error = tr("HTTP error %1").arg(status);
+        }
+    }
+    finishJob(balance, price, isPrice);
+    scheduleNext(Privacy::randomDelayMs());
+}
+
+void AddressTracker::finishJob(const Balance &balance, const FiatPrice &price, bool isPrice)
+{
+    if (isPrice && m_job.currency != m_currency) {
+        // asked for before the currency was switched: this price must not be shown
+    } else if (isPrice) {
+        if (price.ok) {
+            m_prices.insert(m_job.chain->id(), price.perCoin);
+            m_priceErrors.remove(m_job.chain->id());
+            m_anySuccess = true;
+        } else {
+            m_priceErrors.insert(m_job.chain->id(), price.error);
+        }
+    } else {
+        const int i = indexOf(m_job.chain, m_job.address);
+        if (i >= 0) {
+            Entry &e = m_entries[i];
+            e.balance = balance;
+            e.state = balance.ok ? Ok : Failed;
+            e.error = balance.ok ? QString() : balance.error;
+            if (balance.ok)
+                m_anySuccess = true;
+        }
+    }
+    emit entriesChanged();
+}

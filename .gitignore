@@ -1,0 +1,10 @@
+build/
+output/
+*.o
+moc_*
+*.moc
+Makefile
+.qmake.stash
+*.rpm
+tests/tst_tracker
+.pro.user*

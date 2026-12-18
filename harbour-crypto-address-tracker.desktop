@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Crypto Address Tracker
+Name[fi]=Krypto-osoitteet
+Comment=Watch-only balances of crypto addresses
+Icon=harbour-crypto-address-tracker
+Exec=harbour-crypto-address-tracker
+X-Nemo-Application-Type=silica-qt5
+Categories=Finance;
+
+[X-Sailjail]
+Permissions=Internet
+OrganizationName=harbour-crypto-address-tracker
+ApplicationName=harbour-crypto-address-tracker
