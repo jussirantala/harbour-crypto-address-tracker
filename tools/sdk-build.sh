@@ -19,7 +19,10 @@ rm -rf output build tests/tst_tracker          # stale artefacts from the host
 
 if [ -z "${SKIP_TESTS:-}" ]; then
     echo ">> unit tests ($TARGET)"
-    sb2 -t "$TARGET" -m sdk-install -R zypper -n -q in qt5-qttest-devel >/dev/null
+    echo ">> OpenSSL libraries in $TARGET"
+    sb2 -t "$TARGET" sh -c 'ls -l /usr/lib*/libcrypto.so* /lib*/libcrypto.so* 2>/dev/null || true'
+    sb2 -t "$TARGET" -m sdk-install -R zypper -n -q in qt5-qttest-devel openssl-devel >/dev/null
+    sb2 -t "$TARGET" sh -c 'ls -l /usr/lib*/libcrypto.so* 2>/dev/null; pkg-config --modversion libcrypto' || true
     rm -rf ~/tests-build && mkdir -p ~/tests-build && cd ~/tests-build   # sb2 does not map /tmp
     sb2 -t "$TARGET" qmake ../build/tests/tests.pro >/dev/null
     sb2 -t "$TARGET" make -s -j"$(nproc)" >/dev/null
@@ -31,9 +34,6 @@ echo ">> build dependencies"
 # shellcheck disable=SC2046  # one argument per BuildRequires
 sb2 -t "$TARGET" -m sdk-install -R zypper -n -q in \
     $(sed -n 's/^BuildRequires:[[:space:]]*//p' "$SPEC" | sed 's/[[:space:]]*>=.*//') >/dev/null
-
-echo ">> OpenSSL libraries in $TARGET"
-sb2 -t "$TARGET" sh -c 'ls -l /usr/lib*/libcrypto.so* /lib*/libcrypto.so* 2>/dev/null || true'
 
 echo ">> rpmbuild"
 ver=$(sed -n 's/^Version:[[:space:]]*//p' "$SPEC")
