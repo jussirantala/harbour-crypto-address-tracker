@@ -38,6 +38,10 @@ class AddressTracker : public QObject
     Q_PROPERTY(QString currency READ currency NOTIFY currencyChanged)
     Q_PROPERTY(QVariantList currencies READ currencies CONSTANT)
     Q_PROPERTY(int refreshMinutes READ refreshMinutes NOTIFY refreshMinutesChanged)
+    Q_PROPERTY(QVariantList historyTxs READ historyTxs NOTIFY historyChanged)
+    Q_PROPERTY(bool historyBusy READ historyBusy NOTIFY historyChanged)
+    Q_PROPERTY(QString historyError READ historyError NOTIFY historyChanged)
+    Q_PROPERTY(bool historyHasMore READ historyHasMore NOTIFY historyChanged)
     Q_PROPERTY(bool lockWhenLeaving READ lockWhenLeaving WRITE setLockWhenLeaving NOTIFY lockWhenLeavingChanged)
 
 public:
@@ -91,6 +95,21 @@ public:
     Q_INVOKABLE void removeAt(int index);
     Q_INVOKABLE void refresh();
 
+    // Transaction history of one address (the page opened by tapping it). Everything is kept in
+    // memory only, and dropped by closeHistory() and lock(). Requests happen only on
+    // openHistory(), refreshHistory() and loadMoreHistory().
+    Q_INVOKABLE void openHistory(const QString &chainId, const QString &address);
+    Q_INVOKABLE void refreshHistory();          // first page again, and the tip height
+    Q_INVOKABLE void loadMoreHistory();
+    Q_INVOKABLE void closeHistory();
+    // block explorer link of a transaction; "" unless the built-in default server is used with no
+    // proxy, so opening it can never be an unexpected connection
+    Q_INVOKABLE QString txExplorerUrl(const QString &txid) const;
+    QVariantList historyTxs() const;
+    bool historyBusy() const { return m_histBusy; }
+    QString historyError() const { return m_histError; }
+    bool historyHasMore() const { return !m_histNext.isEmpty(); }
+
     // custom API base per chain; "" means the built-in default. setBaseUrl returns an error
     // message, or "" when saved.
     Q_INVOKABLE QString baseUrl(const QString &chainId) const;
@@ -115,6 +134,7 @@ signals:
     void refreshMinutesChanged();
     void lockWhenLeavingChanged();
     void currencyChanged();
+    void historyChanged();
     void pinFinished(const QString &op, const QString &error, int wait);
     void pinWorkFinished(const QString &op, int error, int wait);   // internal, worker thread
 
@@ -155,6 +175,19 @@ private:
     void setBusy(bool busy);
     QString effectiveBase(const Chain *chain) const;
     void loadProxy();
+    QVariantMap entryMap(const Entry &e, const QLocale &loc) const;
+
+    struct HistoryStep {
+        bool tip = false;         // the tip height request; otherwise a transaction page
+        QString cursor;
+        bool append = false;      // "Load more": add to the list instead of replacing it
+        bool retried = false;
+    };
+    void startHistory(bool tip, const QString &cursor, bool append);
+    void sendHistoryRequest();
+    void onHistoryFinished(QNetworkReply *reply, int generation);
+    void failHistory(const QString &error);
+    void clearHistory();
 
     std::unique_ptr<Vault> m_vault;
     RefreshSchedule m_schedule;
@@ -178,4 +211,17 @@ private:
     bool m_busy = false;
     bool m_anySuccess = false;
     qint64 m_lastRefresh = 0;
+
+    const Chain *m_histChain = nullptr;
+    QString m_histAddress;
+    QList<Transaction> m_histTxs;
+    qint64 m_histTip = 0;                     // 0: unknown
+    QString m_histNext;
+    QString m_histError;
+    bool m_histBusy = false;
+    bool m_histTimedOut = false;
+    int m_histGeneration = 0;                 // a reply of an older generation is ignored
+    HistoryStep m_histStep;
+    QNetworkReply *m_histReply = nullptr;
+    QTimer m_histTimeout;
 };

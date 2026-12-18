@@ -93,6 +93,8 @@ Page {
             width: list.width
             contentHeight: info.height + 2 * Theme.paddingMedium
             menu: contextMenu
+            onClicked: pageStack.push(Qt.resolvedUrl("HistoryPage.qml"),
+                                      { chain: modelData.chain, address: modelData.address, label: modelData.label })
 
             function remove() {
                 remorseAction(qsTr("Removing"), function() { tracker.removeAt(index) })
@@ -174,7 +176,7 @@ Page {
         ViewPlaceholder {
             enabled: list.count === 0
             text: qsTr("No addresses")
-            hintText: qsTr("Pull down to add a Bitcoin address to watch")
+            hintText: qsTr("Pull down to add an address to watch")
         }
 
         VerticalScrollDecorator { }

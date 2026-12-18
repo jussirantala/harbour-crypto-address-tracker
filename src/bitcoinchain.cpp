@@ -26,6 +26,18 @@ public:
     }
     Balance parseBalance(const QByteArray &body) const override { return Esplora::parseAddress(body); }
 
+    QUrl transactionsUrl(const QString &base, const QString &address, const QString &cursor) const override
+    {
+        return QUrl(Esplora::transactionsUrl(base, address, cursor));
+    }
+    TransactionPage parseTransactions(const QByteArray &body, const QString &address) const override
+    {
+        return Esplora::parseTransactions(body, address);
+    }
+    QUrl tipHeightUrl(const QString &base) const override { return QUrl(base + QStringLiteral("/blocks/tip/height")); }
+    bool parseTipHeight(const QByteArray &body, qint64 *height) const override { return Esplora::parseTipHeight(body, height); }
+    QString explorerTxUrl(const QString &txid) const override { return QStringLiteral("https://mempool.space/tx/") + txid; }
+
     QUrl priceUrl(const QString &currency) const override
     {
         return Kraken::tickerUrl(QStringLiteral("XBT") + currency.toUpper());

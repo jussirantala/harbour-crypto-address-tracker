@@ -104,14 +104,14 @@ On first launch Sailfish asks to allow the app's *Internet* permission (it needs
 
 Choose a PIN on the first start. Pull down for **Refresh**, **Add address** (paste the address,
 optionally give a label), **Settings** (currency, refresh interval, server, proxy),
-**Change PIN** and **Lock**. Press and hold an entry to edit its label or remove it. The cover
+**Change PIN** and **Lock**. Tap an entry to see its transaction history (net amount per transaction, date, confirmations, fee, fiat value at the *current* price; **Load more** for older ones; press and hold a transaction to copy its ID or, with the built-in mempool.space server and no proxy, open it in the browser). History is fetched only when the page opens, on pull-down refresh and on Load more, and is kept in memory only. Press and hold an entry to edit its label or remove it. The cover
 shows the fiat total, the BTC total and the last refresh, with a refresh action; while locked it
 shows only the lock state.
 
 ## Tests
 
 Offline unit tests (Qt Test; needs `qt5-qttest-devel`): address validation with the BIP173 and
-BIP350 vectors, sats formatting, Esplora and Kraken parsing, the fallback rule, proxy
+BIP350 vectors, sats formatting, Esplora and Kraken parsing, transaction history (net amounts, pagination, confirmations), the fallback rule, proxy
 validation, per-request SOCKS credentials, no direct fallback, the refresh schedule (no overlap,
 nothing while locked) and the encrypted vault (round trip, wrong PIN, tampering, salt change,
 backoff, clearing on lock; reduced scrypt cost in tests only).

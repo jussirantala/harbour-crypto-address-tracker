@@ -43,70 +43,74 @@
 <context>
     <name>AddressTracker</name>
     <message>
-        <location filename="../src/addresstracker.cpp" line="371"/>
-        <location filename="../src/addresstracker.cpp" line="468"/>
+        <location filename="../src/addresstracker.cpp" line="380"/>
+        <location filename="../src/addresstracker.cpp" line="477"/>
         <source>Unknown blockchain</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/addresstracker.cpp" line="374"/>
+        <location filename="../src/addresstracker.cpp" line="383"/>
         <source>Not a valid %1 address (mainnet only)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/addresstracker.cpp" line="376"/>
+        <location filename="../src/addresstracker.cpp" line="385"/>
         <source>This address is already in the list</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/addresstracker.cpp" line="383"/>
+        <location filename="../src/addresstracker.cpp" line="392"/>
         <source>The app is locked</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/addresstracker.cpp" line="394"/>
+        <location filename="../src/addresstracker.cpp" line="403"/>
         <source>Could not save the addresses</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/addresstracker.cpp" line="478"/>
+        <location filename="../src/addresstracker.cpp" line="487"/>
         <source>Unknown proxy type</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/addresstracker.cpp" line="479"/>
+        <location filename="../src/addresstracker.cpp" line="488"/>
         <source>Enter the proxy host name or IP address</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/addresstracker.cpp" line="480"/>
+        <location filename="../src/addresstracker.cpp" line="489"/>
         <source>Enter a proxy port from 1 to 65535</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/addresstracker.cpp" line="486"/>
+        <location filename="../src/addresstracker.cpp" line="495"/>
         <source>Enter an http:// or https:// address</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/addresstracker.cpp" line="488"/>
-        <location filename="../src/addresstracker.cpp" line="714"/>
+        <location filename="../src/addresstracker.cpp" line="497"/>
+        <location filename="../src/addresstracker.cpp" line="727"/>
+        <location filename="../src/addresstracker.cpp" line="919"/>
         <source>A .onion server needs a SOCKS5 proxy</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/addresstracker.cpp" line="772"/>
+        <location filename="../src/addresstracker.cpp" line="785"/>
+        <location filename="../src/addresstracker.cpp" line="969"/>
         <source>Request timed out</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/addresstracker.cpp" line="774"/>
+        <location filename="../src/addresstracker.cpp" line="787"/>
+        <location filename="../src/addresstracker.cpp" line="971"/>
         <source>Proxy error: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/addresstracker.cpp" line="780"/>
-        <location filename="../src/addresstracker.cpp" line="786"/>
+        <location filename="../src/addresstracker.cpp" line="793"/>
+        <location filename="../src/addresstracker.cpp" line="799"/>
+        <location filename="../src/addresstracker.cpp" line="995"/>
         <source>HTTP error %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -178,9 +182,76 @@
 <context>
     <name>Esplora</name>
     <message>
-        <location filename="../src/esplora.cpp" line="48"/>
-        <location filename="../src/esplora.cpp" line="55"/>
+        <location filename="../src/esplora.cpp" line="127"/>
+        <location filename="../src/esplora.cpp" line="135"/>
+        <location filename="../src/esplora.cpp" line="177"/>
+        <location filename="../src/esplora.cpp" line="184"/>
         <source>Unexpected response</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>HistoryPage</name>
+    <message>
+        <location filename="../qml/pages/HistoryPage.qml" line="38"/>
+        <source>Copy address</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/HistoryPage.qml" line="42"/>
+        <source>Refresh</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/HistoryPage.qml" line="82"/>
+        <source>Pending %1 %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/HistoryPage.qml" line="98"/>
+        <source>Fiat values are at the current price, not the price on the day of the transaction</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/HistoryPage.qml" line="129"/>
+        <source>%1 now</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/HistoryPage.qml" line="138"/>
+        <source>%n confirmation(s)</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/HistoryPage.qml" line="139"/>
+        <source>Pending</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/HistoryPage.qml" line="147"/>
+        <source>Fee %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/HistoryPage.qml" line="164"/>
+        <source>Copy transaction ID</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/HistoryPage.qml" line="168"/>
+        <source>Open in browser</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/HistoryPage.qml" line="197"/>
+        <source>Load more</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/HistoryPage.qml" line="205"/>
+        <source>No transactions</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -249,33 +320,33 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/MainPage.qml" line="98"/>
+        <location filename="../qml/pages/MainPage.qml" line="100"/>
         <source>Removing</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/MainPage.qml" line="143"/>
+        <location filename="../qml/pages/MainPage.qml" line="145"/>
         <source>Pending %1 %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/MainPage.qml" line="161"/>
+        <location filename="../qml/pages/MainPage.qml" line="163"/>
         <source>Edit label</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/MainPage.qml" line="167"/>
+        <location filename="../qml/pages/MainPage.qml" line="169"/>
         <source>Remove</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/MainPage.qml" line="176"/>
+        <location filename="../qml/pages/MainPage.qml" line="178"/>
         <source>No addresses</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/MainPage.qml" line="177"/>
-        <source>Pull down to add a Bitcoin address to watch</source>
+        <location filename="../qml/pages/MainPage.qml" line="179"/>
+        <source>Pull down to add an address to watch</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

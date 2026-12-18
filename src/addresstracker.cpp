@@ -63,6 +63,14 @@ AddressTracker::AddressTracker(const QString &dataDir, const Vault::Options &vau
             m_reply->abort();
         }
     });
+    m_histTimeout.setSingleShot(true);
+    m_histTimeout.setInterval(RequestTimeoutMs);
+    connect(&m_histTimeout, &QTimer::timeout, this, [this]() {
+        if (m_histReply) {
+            m_histTimedOut = true;
+            m_histReply->abort();
+        }
+    });
     m_gap.setSingleShot(true);
     connect(&m_gap, &QTimer::timeout, this, &AddressTracker::processNext);
     connect(this, &AddressTracker::pinWorkFinished, this, &AddressTracker::finishPin, Qt::QueuedConnection);
@@ -155,6 +163,7 @@ void AddressTracker::lock()
         r->abort();
         r->deleteLater();
     }
+    clearHistory();
     m_jobs.clear();
     m_job = Job();
     const bool wasUnlocked = unlocked();
@@ -536,33 +545,37 @@ QVariantList AddressTracker::chains() const
     return list;
 }
 
+QVariantMap AddressTracker::entryMap(const Entry &e, const QLocale &loc) const
+{
+    QVariantMap m;
+    m.insert(QStringLiteral("chain"), e.chain->id());
+    m.insert(QStringLiteral("symbol"), e.chain->symbol());
+    m.insert(QStringLiteral("address"), e.address);
+    m.insert(QStringLiteral("label"), e.label);
+    m.insert(QStringLiteral("loading"), e.state == Loading);
+    m.insert(QStringLiteral("failed"), e.state == Failed);
+    m.insert(QStringLiteral("error"), e.error);
+    QString confirmed, pending, fiat;
+    if (e.state == Ok) {
+        confirmed = Esplora::formatUnits(e.balance.confirmed, e.chain->decimals(), loc.decimalPoint());
+        if (e.balance.pending != 0)
+            pending = Esplora::formatUnits(e.balance.pending, e.chain->decimals(), loc.decimalPoint(), true);
+        if (m_prices.contains(e.chain->id()))
+            fiat = Currency::format(coins(e.balance.confirmed, e.chain->decimals()) * m_prices.value(e.chain->id()),
+                                    m_currency, loc);
+    }
+    m.insert(QStringLiteral("confirmedText"), confirmed);
+    m.insert(QStringLiteral("pendingText"), pending);
+    m.insert(QStringLiteral("fiatText"), fiat);
+    return m;
+}
+
 QVariantList AddressTracker::entries() const
 {
     const QLocale loc;
     QVariantList list;
-    for (const Entry &e : m_entries) {
-        QVariantMap m;
-        m.insert(QStringLiteral("chain"), e.chain->id());
-        m.insert(QStringLiteral("symbol"), e.chain->symbol());
-        m.insert(QStringLiteral("address"), e.address);
-        m.insert(QStringLiteral("label"), e.label);
-        m.insert(QStringLiteral("loading"), e.state == Loading);
-        m.insert(QStringLiteral("failed"), e.state == Failed);
-        m.insert(QStringLiteral("error"), e.error);
-        QString confirmed, pending, fiat;
-        if (e.state == Ok) {
-            confirmed = Esplora::formatUnits(e.balance.confirmed, e.chain->decimals(), loc.decimalPoint());
-            if (e.balance.pending != 0)
-                pending = Esplora::formatUnits(e.balance.pending, e.chain->decimals(), loc.decimalPoint(), true);
-            if (m_prices.contains(e.chain->id()))
-                fiat = Currency::format(coins(e.balance.confirmed, e.chain->decimals()) * m_prices.value(e.chain->id()),
-                                        m_currency, loc);
-        }
-        m.insert(QStringLiteral("confirmedText"), confirmed);
-        m.insert(QStringLiteral("pendingText"), pending);
-        m.insert(QStringLiteral("fiatText"), fiat);
-        list.append(m);
-    }
+    for (const Entry &e : m_entries)
+        list.append(entryMap(e, loc));
     return list;
 }
 
@@ -814,4 +827,227 @@ void AddressTracker::finishJob(const Balance &balance, const FiatPrice &price, b
         }
     }
     emit entriesChanged();
+}
+
+// ---- transaction history -------------------------------------------------------------
+// In memory only: nothing here is saved, logged or put into the settings.
+
+void AddressTracker::clearHistory()
+{
+    ++m_histGeneration;
+    m_histTimeout.stop();
+    if (m_histReply) {
+        QNetworkReply *r = m_histReply;
+        m_histReply = nullptr;
+        r->disconnect(this);
+        r->abort();
+        r->deleteLater();
+    }
+    const bool had = m_histChain || !m_histTxs.isEmpty() || m_histBusy;
+    m_histChain = nullptr;
+    m_histAddress.clear();
+    m_histTxs.clear();
+    m_histTip = 0;
+    m_histNext.clear();
+    m_histError.clear();
+    m_histBusy = false;
+    if (had)
+        emit historyChanged();
+}
+
+void AddressTracker::closeHistory()
+{
+    clearHistory();
+}
+
+void AddressTracker::openHistory(const QString &chainId, const QString &address)
+{
+    const Chain *chain = Chain::byId(chainId);
+    if (!unlocked() || !chain || indexOf(chain, address) < 0)
+        return;
+    clearHistory();
+    m_histChain = chain;
+    m_histAddress = address;
+    startHistory(true, QString(), false);
+}
+
+void AddressTracker::refreshHistory()
+{
+    if (!m_histChain || m_histBusy)
+        return;
+    startHistory(true, QString(), false);
+}
+
+void AddressTracker::loadMoreHistory()
+{
+    if (!m_histChain || m_histBusy || m_histNext.isEmpty())
+        return;
+    startHistory(false, m_histNext, true);
+}
+
+QString AddressTracker::txExplorerUrl(const QString &txid) const
+{
+    if (!m_histChain || m_proxy.enabled || !baseUrl(m_histChain->id()).isEmpty())
+        return QString();
+    return m_histChain->explorerTxUrl(txid);
+}
+
+void AddressTracker::startHistory(bool tip, const QString &cursor, bool append)
+{
+    m_histStep = HistoryStep();
+    m_histStep.tip = tip;
+    m_histStep.cursor = cursor;
+    m_histStep.append = append;
+    m_histBusy = true;
+    m_histError.clear();
+    emit historyChanged();
+    sendHistoryRequest();
+}
+
+void AddressTracker::failHistory(const QString &error)
+{
+    m_histBusy = false;
+    m_histError = error;
+    emit historyChanged();
+}
+
+void AddressTracker::sendHistoryRequest()
+{
+    const Chain *chain = m_histChain;
+    const QString base = m_histStep.retried ? chain->fallbackBase() : effectiveBase(chain);
+    if (!Privacy::baseAllowed(base, m_proxy)) {         // fail closed, as for balances
+        failHistory(tr("A .onion server needs a SOCKS5 proxy"));
+        return;
+    }
+    const QUrl url = m_histStep.tip ? chain->tipHeightUrl(base)
+                                    : chain->transactionsUrl(base, m_histAddress, m_histStep.cursor);
+    QNetworkRequest req(url);
+    req.setHeader(QNetworkRequest::UserAgentHeader, QString::fromLatin1(UserAgent));
+    QNetworkAccessManager *nam = new QNetworkAccessManager(this);   // fresh proxy credentials per request
+    nam->setProxy(Privacy::makeProxy(m_proxy));
+    m_histTimedOut = false;
+    m_histReply = nam->get(req);
+    m_histTimeout.start();
+    QNetworkReply *reply = m_histReply;
+    const int generation = m_histGeneration;
+    connect(reply, &QNetworkReply::finished, this, [this, reply, nam, generation]() {
+        onHistoryFinished(reply, generation);
+        nam->deleteLater();
+    });
+}
+
+void AddressTracker::onHistoryFinished(QNetworkReply *reply, int generation)
+{
+    reply->deleteLater();
+    if (generation != m_histGeneration || reply != m_histReply)
+        return;
+    m_histTimeout.stop();
+    m_histReply = nullptr;
+    const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+    const QByteArray body = reply->readAll();
+    const bool proxyFailure = m_proxy.enabled && status == 0 && isProxyError(reply->error());
+
+    Privacy::Attempt attempt;
+    attempt.httpStatus = status;
+    attempt.proxyFailure = proxyFailure;
+    attempt.customBase = !baseUrl(m_histChain->id()).isEmpty();
+    attempt.onionBase = Privacy::isOnionBase(effectiveBase(m_histChain));
+    attempt.alreadyRetried = m_histStep.retried;
+    attempt.hasFallback = !m_histChain->fallbackBase().isEmpty();
+    if (Privacy::shouldRetryWithFallback(attempt)) {
+        m_histStep.retried = true;
+        QTimer::singleShot(Privacy::randomDelayMs(), this, [this, generation]() {
+            if (generation == m_histGeneration)
+                sendHistoryRequest();
+        });
+        return;
+    }
+
+    const bool httpOk = status >= 200 && status < 300;
+    QString error;
+    if (status == 0) {
+        error = m_histTimedOut ? tr("Request timed out") : reply->errorString();
+        if (proxyFailure)
+            error = tr("Proxy error: %1").arg(error);
+    }
+    if (m_histStep.tip) {
+        // an unknown tip only hides the confirmation counts; the history itself still loads
+        qint64 height = 0;
+        m_histTip = httpOk && m_histChain->parseTipHeight(body, &height) ? height : 0;
+        if (status == 0 && proxyFailure) {             // the proxy is down: the next request would fail too
+            failHistory(error);
+            return;
+        }
+        m_histStep.tip = false;
+        m_histStep.retried = false;
+        emit historyChanged();
+        QTimer::singleShot(Privacy::randomDelayMs(), this, [this, generation]() {
+            if (generation == m_histGeneration)
+                sendHistoryRequest();
+        });
+        return;
+    }
+    TransactionPage page;
+    if (status != 0) {
+        page = m_histChain->parseTransactions(body, m_histAddress);
+        if (!httpOk) {
+            page.ok = false;
+            error = page.error.isEmpty() ? tr("HTTP error %1").arg(status) : page.error;
+        } else if (!page.ok) {
+            error = page.error;
+        }
+    }
+    if (!page.ok) {
+        failHistory(error);
+        return;
+    }
+    if (m_histStep.append) {
+        for (const Transaction &tx : page.txs) {
+            bool known = false;
+            for (const Transaction &old : m_histTxs)
+                known = known || old.txid == tx.txid;
+            if (!known)
+                m_histTxs.append(tx);
+        }
+    } else {
+        m_histTxs = page.txs;
+    }
+    m_histNext = page.nextCursor;
+    m_histBusy = false;
+    emit historyChanged();
+}
+
+QVariantList AddressTracker::historyTxs() const
+{
+    QVariantList list;
+    if (!m_histChain)
+        return list;
+    const QLocale loc;
+    const int decimals = m_histChain->decimals();
+    const bool hasPrice = m_prices.contains(m_histChain->id());
+    for (const Transaction &tx : m_histTxs) {
+        QVariantMap m;
+        m.insert(QStringLiteral("txid"), tx.txid);
+        m.insert(QStringLiteral("shortTxid"), tx.txid.left(8) + QStringLiteral("…") + tx.txid.right(8));
+        m.insert(QStringLiteral("amountText"), Esplora::formatUnits(tx.net, decimals, loc.decimalPoint(), true)
+                                                + QLatin1Char(' ') + m_histChain->symbol());
+        m.insert(QStringLiteral("received"), tx.net >= 0);
+        QString fiat;
+        if (hasPrice) {
+            const double value = coins(tx.net, decimals) * m_prices.value(m_histChain->id());
+            fiat = (tx.net < 0 ? QString(QChar(0x2212)) : tx.net > 0 ? QStringLiteral("+") : QString())
+                 + Currency::format(qAbs(value), m_currency, loc);
+        }
+        m.insert(QStringLiteral("fiatText"), fiat);
+        m.insert(QStringLiteral("confirmed"), tx.confirmed);
+        m.insert(QStringLiteral("timeText"), tx.confirmed
+                 ? loc.toString(QDateTime::fromMSecsSinceEpoch(tx.blockTime * 1000), QLocale::ShortFormat) : QString());
+        m.insert(QStringLiteral("confirmations"), !tx.confirmed ? 0 : m_histTip > 0
+                 ? int(qMin<qint64>(confirmationCount(true, tx.blockHeight, m_histTip), 1000000)) : -1);
+        m.insert(QStringLiteral("feeText"), tx.net < 0 && tx.fee >= 0
+                 ? Esplora::formatUnits(tx.fee, decimals, loc.decimalPoint()) + QLatin1Char(' ') + m_histChain->symbol()
+                 : QString());
+        list.append(m);
+    }
+    return list;
 }

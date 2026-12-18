@@ -3,7 +3,9 @@
 
 #include <QCoreApplication>
 #include <QJsonDocument>
+#include <QJsonArray>
 #include <QJsonObject>
+#include <QRegularExpression>
 #include <QUrl>
 
 namespace Esplora {
@@ -36,7 +38,134 @@ QString shortText(const QByteArray &body)
     return text.left(120);
 }
 
+// a non-negative integer sat amount
+bool satoshis(const QJsonValue &v, qint64 *out)
+{
+    if (!v.isDouble())
+        return false;
+    const double d = v.toDouble();
+    if (d < 0 || d > 9e15 || d != qint64(d))
+        return false;
+    *out = qint64(d);
+    return true;
+}
+
+bool isTxid(const QString &s)
+{
+    static const QRegularExpression re(QStringLiteral("^[0-9a-f]{64}$"));
+    return re.match(s).hasMatch();
+}
+
+bool parseTransaction(const QJsonObject &o, const QString &address, Transaction *tx)
+{
+    tx->txid = o.value(QStringLiteral("txid")).toString();
+    if (!isTxid(tx->txid))
+        return false;
+    qint64 received = 0, sent = 0, outTotal = 0, inTotal = 0;
+    bool allPrevouts = true;
+    const QJsonValue vouts = o.value(QStringLiteral("vout"));
+    const QJsonValue vins = o.value(QStringLiteral("vin"));
+    if (!vouts.isArray() || !vins.isArray())
+        return false;
+    const QJsonArray voutArray = vouts.toArray();
+    for (const QJsonValue &v : voutArray) {
+        qint64 value = 0;
+        if (!v.isObject() || !satoshis(v.toObject().value(QStringLiteral("value")), &value))
+            return false;
+        outTotal += value;
+        if (v.toObject().value(QStringLiteral("scriptpubkey_address")).toString() == address)
+            received += value;
+    }
+    const QJsonArray vinArray = vins.toArray();
+    for (const QJsonValue &v : vinArray) {
+        if (!v.isObject())
+            return false;
+        const QJsonValue prevout = v.toObject().value(QStringLiteral("prevout"));
+        if (prevout.isNull() || prevout.isUndefined()) {      // coinbase: nothing is spent
+            if (!v.toObject().value(QStringLiteral("is_coinbase")).toBool())
+                allPrevouts = false;
+            continue;
+        }
+        qint64 value = 0;
+        if (!prevout.isObject() || !satoshis(prevout.toObject().value(QStringLiteral("value")), &value))
+            return false;
+        inTotal += value;
+        if (prevout.toObject().value(QStringLiteral("scriptpubkey_address")).toString() == address)
+            sent += value;
+    }
+    tx->net = received - sent;
+    qint64 fee = 0;
+    if (satoshis(o.value(QStringLiteral("fee")), &fee))
+        tx->fee = fee;
+    else if (allPrevouts && inTotal >= outTotal && !vinArray.isEmpty() && inTotal > 0)
+        tx->fee = inTotal - outTotal;
+    const QJsonObject status = o.value(QStringLiteral("status")).toObject();
+    if (!status.value(QStringLiteral("confirmed")).isBool())
+        return false;
+    tx->confirmed = status.value(QStringLiteral("confirmed")).toBool();
+    if (tx->confirmed) {
+        qint64 height = 0, time = 0;
+        if (!satoshis(status.value(QStringLiteral("block_height")), &height) || height <= 0
+            || !satoshis(status.value(QStringLiteral("block_time")), &time))
+            return false;
+        tx->blockHeight = height;
+        tx->blockTime = time;
+    }
+    return true;
+}
+
 } // namespace
+
+TransactionPage parseTransactions(const QByteArray &body, const QString &address)
+{
+    TransactionPage page;
+    QJsonParseError pe;
+    const QJsonDocument doc = QJsonDocument::fromJson(body, &pe);
+    if (pe.error != QJsonParseError::NoError || !doc.isArray()) {
+        const QString text = shortText(body);
+        const bool plainText = pe.error != QJsonParseError::NoError && !text.isEmpty();
+        page.error = plainText ? text : tr("Unexpected response");
+        return page;
+    }
+    int confirmedCount = 0;
+    const QJsonArray array = doc.array();
+    for (const QJsonValue &v : array) {
+        Transaction tx;
+        if (!v.isObject() || !parseTransaction(v.toObject(), address, &tx)) {
+            page.error = tr("Unexpected response");
+            page.txs.clear();
+            return page;
+        }
+        if (tx.confirmed) {
+            ++confirmedCount;
+            page.nextCursor = tx.txid;
+        }
+        page.txs.append(tx);
+    }
+    if (confirmedCount < ChainPageSize)
+        page.nextCursor.clear();
+    page.ok = true;
+    return page;
+}
+
+QString transactionsUrl(const QString &base, const QString &address, const QString &cursor)
+{
+    QString url = base + QStringLiteral("/address/") + address + QStringLiteral("/txs");
+    if (!cursor.isEmpty())
+        url += QStringLiteral("/chain/") + cursor;
+    return url;
+}
+
+bool parseTipHeight(const QByteArray &body, qint64 *height)
+{
+    bool ok = false;
+    const QByteArray text = body.trimmed();
+    const qint64 h = text.toLongLong(&ok);
+    if (!ok || h <= 0 || h > 100000000 || text.size() > 9)
+        return false;
+    *height = h;
+    return true;
+}
 
 Balance parseAddress(const QByteArray &body)
 {

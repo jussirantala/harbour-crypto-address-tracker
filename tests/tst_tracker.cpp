@@ -58,6 +58,58 @@ void freshSettings()
     QDir().mkpath(g_configHome);
 }
 
+const QString Me = QStringLiteral("bc1qme");
+const QString Other = QStringLiteral("bc1qother");
+
+QString txidOf(int n) { return QStringLiteral("%1").arg(n, 64, 16, QLatin1Char('0')); }
+
+// an Esplora transaction as JSON text; ins/outs are {address, sats}, an empty input address with
+// sats < 0 means a coinbase input (no prevout)
+struct Io { QString address; qint64 sats; };
+QByteArray txJson(int n, const QList<Io> &ins, const QList<Io> &outs, bool confirmed, qint64 height = 800000,
+                  qint64 time = 1700000000, qint64 fee = -1)
+{
+    QJsonArray vin, vout;
+    for (const Io &i : ins) {
+        QJsonObject o;
+        if (i.sats < 0) {
+            o.insert(QStringLiteral("is_coinbase"), true);
+            o.insert(QStringLiteral("prevout"), QJsonValue::Null);
+        } else {
+            QJsonObject p;
+            p.insert(QStringLiteral("scriptpubkey_address"), i.address);
+            p.insert(QStringLiteral("value"), double(i.sats));
+            o.insert(QStringLiteral("prevout"), p);
+        }
+        vin.append(o);
+    }
+    for (const Io &i : outs) {
+        QJsonObject o;
+        o.insert(QStringLiteral("scriptpubkey_address"), i.address);
+        o.insert(QStringLiteral("value"), double(i.sats));
+        vout.append(o);
+    }
+    QJsonObject status;
+    status.insert(QStringLiteral("confirmed"), confirmed);
+    if (confirmed) {
+        status.insert(QStringLiteral("block_height"), double(height));
+        status.insert(QStringLiteral("block_time"), double(time));
+    }
+    QJsonObject tx;
+    tx.insert(QStringLiteral("txid"), txidOf(n));
+    tx.insert(QStringLiteral("vin"), vin);
+    tx.insert(QStringLiteral("vout"), vout);
+    tx.insert(QStringLiteral("status"), status);
+    if (fee >= 0)
+        tx.insert(QStringLiteral("fee"), double(fee));
+    return QJsonDocument(tx).toJson(QJsonDocument::Compact);
+}
+
+QByteArray txArray(const QList<QByteArray> &txs)
+{
+    return "[" + txs.join(",") + "]";
+}
+
 } // namespace
 
 class TestTracker : public QObject
@@ -883,6 +935,165 @@ private slots:
         s.arm(1);                                                         // arming again replaces the old expiry
         QVERIFY(spy.wait(4000));
         QCOMPARE(spy.count(), 2);
+    }
+
+    // ---- transaction history ---------------------------------------------------------------
+
+    void txReceive()
+    {
+        const TransactionPage p = Esplora::parseTransactions(
+            txArray({ txJson(1, { { Other, 100000 } }, { { Me, 60000 }, { Other, 39000 } }, true) }), Me);
+        QVERIFY(p.ok);
+        QCOMPARE(p.txs.size(), 1);
+        QCOMPARE(p.txs.first().net, qint64(60000));
+        QCOMPARE(p.txs.first().fee, qint64(1000));       // no fee field: inputs - outputs
+        QCOMPARE(p.txs.first().txid, txidOf(1));
+        QVERIFY(p.txs.first().confirmed);
+        QCOMPARE(p.txs.first().blockHeight, qint64(800000));
+        QCOMPARE(p.txs.first().blockTime, qint64(1700000000));
+    }
+
+    void txSendWithChange()
+    {
+        // spends 100000 from us, 30000 comes back as change, 69500 goes out, fee 500
+        const TransactionPage p = Esplora::parseTransactions(
+            txArray({ txJson(2, { { Me, 100000 } }, { { Other, 69500 }, { Me, 30000 } }, true, 800001, 1700000600, 500) }), Me);
+        QVERIFY(p.ok);
+        QCOMPARE(p.txs.first().net, qint64(-70000));
+        QCOMPARE(p.txs.first().fee, qint64(500));
+    }
+
+    void txSelfTransfer()
+    {
+        const TransactionPage p = Esplora::parseTransactions(
+            txArray({ txJson(3, { { Me, 50000 } }, { { Me, 49800 } }, true) }), Me);
+        QVERIFY(p.ok);
+        QCOMPARE(p.txs.first().net, qint64(-200));       // only the fee leaves
+        QCOMPARE(p.txs.first().fee, qint64(200));
+    }
+
+    void txCoinbase()
+    {
+        const TransactionPage p = Esplora::parseTransactions(
+            txArray({ txJson(4, { { QString(), -1 } }, { { Me, 625000000 } }, true) }), Me);
+        QVERIFY(p.ok);
+        QCOMPARE(p.txs.first().net, qint64(625000000));
+        QCOMPARE(p.txs.first().fee, qint64(-1));         // not derived for a coinbase
+    }
+
+    void txUnconfirmed()
+    {
+        const TransactionPage p = Esplora::parseTransactions(
+            txArray({ txJson(5, { { Me, 10000 } }, { { Other, 9000 } }, false) }), Me);
+        QVERIFY(p.ok);
+        QVERIFY(!p.txs.first().confirmed);
+        QCOMPARE(p.txs.first().net, qint64(-10000));
+        QCOMPARE(p.txs.first().blockTime, qint64(0));
+        QVERIFY(p.nextCursor.isEmpty());
+    }
+
+    void txPaginationCursor()
+    {
+        // mempool tx first, then 25 confirmed: the cursor is the last confirmed one
+        QList<QByteArray> txs;
+        txs << txJson(100, { { Other, 5000 } }, { { Me, 4000 } }, false);
+        for (int i = 1; i <= Esplora::ChainPageSize; ++i)
+            txs << txJson(i, { { Other, 5000 } }, { { Me, 4000 } }, true, 800000 - i);
+        TransactionPage full = Esplora::parseTransactions(txArray(txs), Me);
+        QVERIFY(full.ok);
+        QCOMPARE(full.txs.size(), Esplora::ChainPageSize + 1);
+        QCOMPARE(full.nextCursor, txidOf(Esplora::ChainPageSize));
+        // a short page ends the history
+        txs.removeLast();
+        QVERIFY(Esplora::parseTransactions(txArray(txs), Me).nextCursor.isEmpty());
+        QVERIFY(Esplora::parseTransactions("[]", Me).ok);
+        QVERIFY(Esplora::parseTransactions("[]", Me).txs.isEmpty());
+        const Chain *c = Chain::bitcoin();
+        QCOMPARE(c->transactionsUrl(QStringLiteral("https://x/api"), Me, QString()).toString(),
+                 QStringLiteral("https://x/api/address/bc1qme/txs"));
+        QCOMPARE(c->transactionsUrl(QStringLiteral("https://x/api"), Me, txidOf(7)).toString(),
+                 QStringLiteral("https://x/api/address/bc1qme/txs/chain/") + txidOf(7));
+        QCOMPARE(c->tipHeightUrl(QStringLiteral("https://x/api")).toString(), QStringLiteral("https://x/api/blocks/tip/height"));
+    }
+
+    void txConfirmationsAndTip()
+    {
+        QCOMPARE(confirmationCount(true, 800000, 800000), qint64(1));
+        QCOMPARE(confirmationCount(true, 799990, 800000), qint64(11));
+        QCOMPARE(confirmationCount(false, 0, 800000), qint64(0));
+        QCOMPARE(confirmationCount(true, 800000, 0), qint64(0));          // tip unknown
+        QCOMPARE(confirmationCount(true, 800005, 800000), qint64(0));     // tip older than the block
+        qint64 h = 0;
+        QVERIFY(Esplora::parseTipHeight("871234\n", &h));
+        QCOMPARE(h, qint64(871234));
+        QVERIFY(!Esplora::parseTipHeight("", &h));
+        QVERIFY(!Esplora::parseTipHeight("abc", &h));
+        QVERIFY(!Esplora::parseTipHeight("-5", &h));
+        QVERIFY(!Esplora::parseTipHeight("{\"a\":1}", &h));
+    }
+
+    void txParsingErrors()
+    {
+        const TransactionPage text = Esplora::parseTransactions("Invalid Bitcoin address\n", Me);
+        QVERIFY(!text.ok);
+        QCOMPARE(text.error, QStringLiteral("Invalid Bitcoin address"));
+        QVERIFY(!Esplora::parseTransactions("", Me).ok);
+        QVERIFY(!Esplora::parseTransactions("{}", Me).ok);
+        QVERIFY(!Esplora::parseTransactions("[1]", Me).ok);
+        QVERIFY(!Esplora::parseTransactions("[{}]", Me).ok);
+        QVERIFY(Esplora::parseTransactions("[]", Me).error.isEmpty());
+        // bad txid, missing status, fractional or negative amounts, a bad tx fails the whole page
+        QByteArray good = txJson(1, { { Other, 5000 } }, { { Me, 4000 } }, true);
+        QVERIFY(Esplora::parseTransactions(txArray({ good }), Me).ok);
+        QByteArray badId = good;
+        badId.replace(txidOf(1).toLatin1(), "xyz");
+        QVERIFY(!Esplora::parseTransactions(txArray({ good, badId }), Me).ok);
+        QByteArray noStatus = good;
+        noStatus.replace("\"status\"", "\"stat\"");
+        QVERIFY(!Esplora::parseTransactions(txArray({ noStatus }), Me).ok);
+        QByteArray fractional = good;
+        fractional.replace("4000", "4000.5");
+        QVERIFY(!Esplora::parseTransactions(txArray({ fractional }), Me).ok);
+        QByteArray negative = good;
+        negative.replace("4000", "-4000");
+        QVERIFY(!Esplora::parseTransactions(txArray({ negative }), Me).ok);
+        QByteArray noHeight = good;
+        noHeight.replace("block_height", "bh");
+        QVERIFY(!Esplora::parseTransactions(txArray({ noHeight }), Me).ok);
+        QVERIFY(Esplora::parseTransactions(txArray({ good, noStatus }), Me).txs.isEmpty());
+    }
+
+    void historyClearedOnLockAndClose()
+    {
+        freshSettings();
+        QTemporaryDir dir;
+        AddressTracker t(dir.path(), cheapOptions());
+        QCOMPARE(runPin(t, QStringLiteral("create"), QStringLiteral("1234")), QString());
+        QCOMPARE(t.addAddress(QStringLiteral("btc"), GenesisAddress, QString()), QString());
+        QCOMPARE(t.saveSettings(QStringLiteral("btc"), QString(), true, QStringLiteral("socks5"), QStringLiteral("127.0.0.1"), QStringLiteral("1")), QString());
+        QSignalSpy changed(&t, &AddressTracker::historyChanged);
+        t.openHistory(QStringLiteral("btc"), GenesisAddress);
+        QVERIFY(t.historyBusy());
+        QVERIFY(t.txExplorerUrl(QString(32, QLatin1Char('a'))).isEmpty());     // proxy on: no browser link
+        t.lock();                                                              // stops the request, clears all
+        QVERIFY(!t.historyBusy());
+        QVERIFY(t.historyTxs().isEmpty() && t.historyError().isEmpty() && !t.historyHasMore());
+        // locked: no history can be opened
+        t.openHistory(QStringLiteral("btc"), GenesisAddress);
+        QVERIFY(!t.historyBusy());
+        QVERIFY(changed.count() >= 2);
+        QCOMPARE(runPin(t, QStringLiteral("unlock"), QStringLiteral("1234")), QString());
+        t.openHistory(QStringLiteral("btc"), QStringLiteral("not in the list"));
+        QVERIFY(!t.historyBusy());
+        QCOMPARE(t.saveSettings(QStringLiteral("btc"), QString(), false, QStringLiteral("socks5"), QString(), QString()), QString());
+        t.openHistory(QStringLiteral("btc"), GenesisAddress);
+        QVERIFY(t.historyBusy());
+        QCOMPARE(t.txExplorerUrl(QStringLiteral("abc")), QStringLiteral("https://mempool.space/tx/abc"));
+        QCOMPARE(t.saveSettings(QStringLiteral("btc"), QStringLiteral("https://my.server/api"), false, QStringLiteral("socks5"), QString(), QString()), QString());
+        QVERIFY(t.txExplorerUrl(QStringLiteral("abc")).isEmpty());             // custom base: no browser link
+        t.closeHistory();
+        QVERIFY(!t.historyBusy());
+        t.lock();
     }
 
     // ---- chain registry --------------------------------------------------------------------
