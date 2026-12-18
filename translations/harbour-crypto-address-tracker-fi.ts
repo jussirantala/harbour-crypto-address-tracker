@@ -1,667 +1,663 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <!DOCTYPE TS>
-<TS version="2.1">
+<TS version="2.1" language="fi_FI">
 <context>
     <name>AddressDialog</name>
     <message>
-        <location filename="../qml/pages/AddressDialog.qml" line="35"/>
+        <location filename="../qml/pages/AddressDialog.qml" line="35" />
         <source>Save</source>
-        <translation type="unfinished"></translation>
+        <translation>Tallenna</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AddressDialog.qml" line="35"/>
+        <location filename="../qml/pages/AddressDialog.qml" line="35" />
         <source>Add</source>
-        <translation type="unfinished"></translation>
+        <translation>Lisää</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AddressDialog.qml" line="36"/>
+        <location filename="../qml/pages/AddressDialog.qml" line="36" />
         <source>Edit label</source>
-        <translation type="unfinished"></translation>
+        <translation>Muokkaa nimeä</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AddressDialog.qml" line="36"/>
+        <location filename="../qml/pages/AddressDialog.qml" line="36" />
         <source>Add address</source>
-        <translation type="unfinished"></translation>
+        <translation>Lisää osoite</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AddressDialog.qml" line="42"/>
-        <location filename="../qml/pages/AddressDialog.qml" line="43"/>
+        <location filename="../qml/pages/AddressDialog.qml" line="42" />
+        <location filename="../qml/pages/AddressDialog.qml" line="43" />
         <source>Bitcoin address</source>
-        <translation type="unfinished"></translation>
+        <translation>Bitcoin-osoite</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AddressDialog.qml" line="57"/>
+        <location filename="../qml/pages/AddressDialog.qml" line="57" />
         <source>Label (optional)</source>
-        <translation type="unfinished"></translation>
+        <translation>Nimi (valinnainen)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AddressDialog.qml" line="68"/>
+        <location filename="../qml/pages/AddressDialog.qml" line="68" />
         <source>Watch-only: only the public address is stored. Never enter a private key or seed phrase.</source>
-        <translation type="unfinished"></translation>
+        <translation>Vain seuranta: sovellus tallentaa vain julkisen osoitteen. Älä koskaan syötä yksityistä avainta tai palautuslausetta.</translation>
     </message>
 </context>
 <context>
     <name>AddressTracker</name>
     <message>
-        <location filename="../src/addresstracker.cpp" line="380"/>
-        <location filename="../src/addresstracker.cpp" line="477"/>
+        <location filename="../src/addresstracker.cpp" line="380" />
+        <location filename="../src/addresstracker.cpp" line="477" />
         <source>Unknown blockchain</source>
-        <translation type="unfinished"></translation>
+        <translation>Tuntematon lohkoketju</translation>
     </message>
     <message>
-        <location filename="../src/addresstracker.cpp" line="383"/>
+        <location filename="../src/addresstracker.cpp" line="383" />
         <source>Not a valid %1 address (mainnet only)</source>
-        <translation type="unfinished"></translation>
+        <translation>Ei kelvollinen %1-osoite (vain pääverkko)</translation>
     </message>
     <message>
-        <location filename="../src/addresstracker.cpp" line="385"/>
+        <location filename="../src/addresstracker.cpp" line="385" />
         <source>This address is already in the list</source>
-        <translation type="unfinished"></translation>
+        <translation>Osoite on jo listalla</translation>
     </message>
     <message>
-        <location filename="../src/addresstracker.cpp" line="392"/>
+        <location filename="../src/addresstracker.cpp" line="392" />
         <source>The app is locked</source>
-        <translation type="unfinished"></translation>
+        <translation>Sovellus on lukittu</translation>
     </message>
     <message>
-        <location filename="../src/addresstracker.cpp" line="403"/>
+        <location filename="../src/addresstracker.cpp" line="403" />
         <source>Could not save the addresses</source>
-        <translation type="unfinished"></translation>
+        <translation>Osoitteiden tallennus epäonnistui</translation>
     </message>
     <message>
-        <location filename="../src/addresstracker.cpp" line="487"/>
+        <location filename="../src/addresstracker.cpp" line="487" />
         <source>Unknown proxy type</source>
-        <translation type="unfinished"></translation>
+        <translation>Tuntematon välityspalvelimen tyyppi</translation>
     </message>
     <message>
-        <location filename="../src/addresstracker.cpp" line="488"/>
+        <location filename="../src/addresstracker.cpp" line="488" />
         <source>Enter the proxy host name or IP address</source>
-        <translation type="unfinished"></translation>
+        <translation>Anna välityspalvelimen nimi tai IP-osoite</translation>
     </message>
     <message>
-        <location filename="../src/addresstracker.cpp" line="489"/>
+        <location filename="../src/addresstracker.cpp" line="489" />
         <source>Enter a proxy port from 1 to 65535</source>
-        <translation type="unfinished"></translation>
+        <translation>Anna portti väliltä 1–65535</translation>
     </message>
     <message>
-        <location filename="../src/addresstracker.cpp" line="495"/>
+        <location filename="../src/addresstracker.cpp" line="495" />
         <source>Enter an http:// or https:// address</source>
-        <translation type="unfinished"></translation>
+        <translation>Anna http://- tai https://-osoite</translation>
     </message>
     <message>
-        <location filename="../src/addresstracker.cpp" line="497"/>
-        <location filename="../src/addresstracker.cpp" line="727"/>
-        <location filename="../src/addresstracker.cpp" line="919"/>
+        <location filename="../src/addresstracker.cpp" line="497" />
+        <location filename="../src/addresstracker.cpp" line="727" />
+        <location filename="../src/addresstracker.cpp" line="919" />
         <source>A .onion server needs a SOCKS5 proxy</source>
-        <translation type="unfinished"></translation>
+        <translation>.onion-palvelin vaatii SOCKS5-välityspalvelimen</translation>
     </message>
     <message>
-        <location filename="../src/addresstracker.cpp" line="785"/>
-        <location filename="../src/addresstracker.cpp" line="969"/>
+        <location filename="../src/addresstracker.cpp" line="785" />
+        <location filename="../src/addresstracker.cpp" line="969" />
         <source>Request timed out</source>
-        <translation type="unfinished"></translation>
+        <translation>Pyyntö aikakatkaistiin</translation>
     </message>
     <message>
-        <location filename="../src/addresstracker.cpp" line="787"/>
-        <location filename="../src/addresstracker.cpp" line="971"/>
+        <location filename="../src/addresstracker.cpp" line="787" />
+        <location filename="../src/addresstracker.cpp" line="971" />
         <source>Proxy error: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Välityspalvelimen virhe: %1</translation>
     </message>
     <message>
-        <location filename="../src/addresstracker.cpp" line="793"/>
-        <location filename="../src/addresstracker.cpp" line="799"/>
-        <location filename="../src/addresstracker.cpp" line="995"/>
+        <location filename="../src/addresstracker.cpp" line="793" />
+        <location filename="../src/addresstracker.cpp" line="799" />
+        <location filename="../src/addresstracker.cpp" line="995" />
         <source>HTTP error %1</source>
-        <translation type="unfinished"></translation>
+        <translation>HTTP-virhe %1</translation>
     </message>
 </context>
 <context>
     <name>ChangePinPage</name>
     <message>
-        <location filename="../qml/pages/ChangePinPage.qml" line="31"/>
+        <location filename="../qml/pages/ChangePinPage.qml" line="31" />
         <source>PIN changed</source>
-        <translation type="unfinished"></translation>
+        <translation>PIN vaihdettu</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ChangePinPage.qml" line="44"/>
-        <location filename="../qml/pages/ChangePinPage.qml" line="80"/>
+        <location filename="../qml/pages/ChangePinPage.qml" line="44" />
+        <location filename="../qml/pages/ChangePinPage.qml" line="80" />
         <source>Change PIN</source>
-        <translation type="unfinished"></translation>
+        <translation>Vaihda PIN</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ChangePinPage.qml" line="49"/>
+        <location filename="../qml/pages/ChangePinPage.qml" line="49" />
         <source>Current PIN</source>
-        <translation type="unfinished"></translation>
+        <translation>Nykyinen PIN</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ChangePinPage.qml" line="59"/>
+        <location filename="../qml/pages/ChangePinPage.qml" line="59" />
         <source>New PIN, at least %1 digits</source>
-        <translation type="unfinished"></translation>
+        <translation>Uusi PIN, vähintään %1 numeroa</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ChangePinPage.qml" line="68"/>
+        <location filename="../qml/pages/ChangePinPage.qml" line="68" />
         <source>Does not match</source>
-        <translation type="unfinished"></translation>
+        <translation>Ei täsmää</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ChangePinPage.qml" line="68"/>
-        <location filename="../qml/pages/ChangePinPage.qml" line="69"/>
+        <location filename="../qml/pages/ChangePinPage.qml" line="68" />
+        <location filename="../qml/pages/ChangePinPage.qml" line="69" />
         <source>New PIN again</source>
-        <translation type="unfinished"></translation>
+        <translation>Uusi PIN uudelleen</translation>
     </message>
 </context>
 <context>
     <name>CoverPage</name>
     <message>
-        <location filename="../qml/cover/CoverPage.qml" line="25"/>
-        <location filename="../qml/cover/CoverPage.qml" line="43"/>
+        <location filename="../qml/cover/CoverPage.qml" line="25" />
+        <location filename="../qml/cover/CoverPage.qml" line="43" />
         <source>Crypto Address Tracker</source>
-        <translation type="unfinished"></translation>
+        <translation>Krypto-osoitteet</translation>
     </message>
     <message>
-        <location filename="../qml/cover/CoverPage.qml" line="32"/>
+        <location filename="../qml/cover/CoverPage.qml" line="32" />
         <source>Locked</source>
-        <translation type="unfinished"></translation>
+        <translation>Lukittu</translation>
     </message>
     <message>
-        <location filename="../qml/cover/CoverPage.qml" line="61"/>
+        <location filename="../qml/cover/CoverPage.qml" line="61" />
         <source>No addresses</source>
-        <translation type="unfinished"></translation>
+        <translation>Ei osoitteita</translation>
     </message>
     <message>
-        <location filename="../qml/cover/CoverPage.qml" line="70"/>
+        <location filename="../qml/cover/CoverPage.qml" line="70" />
         <source>Incomplete</source>
-        <translation type="unfinished"></translation>
+        <translation>Puutteellinen</translation>
     </message>
     <message>
-        <location filename="../qml/cover/CoverPage.qml" line="82"/>
+        <location filename="../qml/cover/CoverPage.qml" line="82" />
         <source>Refreshing…</source>
-        <translation type="unfinished"></translation>
+        <translation>Päivitetään…</translation>
     </message>
 </context>
 <context>
     <name>Esplora</name>
     <message>
-        <location filename="../src/esplora.cpp" line="127"/>
-        <location filename="../src/esplora.cpp" line="135"/>
-        <location filename="../src/esplora.cpp" line="177"/>
-        <location filename="../src/esplora.cpp" line="184"/>
+        <location filename="../src/esplora.cpp" line="127" />
+        <location filename="../src/esplora.cpp" line="135" />
+        <location filename="../src/esplora.cpp" line="177" />
+        <location filename="../src/esplora.cpp" line="184" />
         <source>Unexpected response</source>
-        <translation type="unfinished"></translation>
+        <translation>Odottamaton vastaus</translation>
     </message>
 </context>
 <context>
     <name>HistoryPage</name>
     <message>
-        <location filename="../qml/pages/HistoryPage.qml" line="38"/>
+        <location filename="../qml/pages/HistoryPage.qml" line="38" />
         <source>Copy address</source>
-        <translation type="unfinished"></translation>
+        <translation>Kopioi osoite</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HistoryPage.qml" line="42"/>
+        <location filename="../qml/pages/HistoryPage.qml" line="42" />
         <source>Refresh</source>
-        <translation type="unfinished"></translation>
+        <translation>Päivitä</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HistoryPage.qml" line="82"/>
+        <location filename="../qml/pages/HistoryPage.qml" line="82" />
         <source>Pending %1 %2</source>
-        <translation type="unfinished"></translation>
+        <translation>Vahvistamatta %1 %2</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HistoryPage.qml" line="98"/>
+        <location filename="../qml/pages/HistoryPage.qml" line="98" />
         <source>Fiat values are at the current price, not the price on the day of the transaction</source>
-        <translation type="unfinished"></translation>
+        <translation>Rahamäärät on laskettu nykyhinnalla, ei tapahtumapäivän hinnalla</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HistoryPage.qml" line="129"/>
+        <location filename="../qml/pages/HistoryPage.qml" line="129" />
         <source>%1 now</source>
-        <translation type="unfinished"></translation>
+        <translation>nyt %1</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/HistoryPage.qml" line="138"/>
+        <location filename="../qml/pages/HistoryPage.qml" line="138" />
         <source>%n confirmation(s)</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-        </translation>
+        <translation><numerusform>%n vahvistus</numerusform><numerusform>%n vahvistusta</numerusform></translation>
     </message>
     <message>
-        <location filename="../qml/pages/HistoryPage.qml" line="139"/>
+        <location filename="../qml/pages/HistoryPage.qml" line="139" />
         <source>Pending</source>
-        <translation type="unfinished"></translation>
+        <translation>Vahvistamatta</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HistoryPage.qml" line="147"/>
+        <location filename="../qml/pages/HistoryPage.qml" line="147" />
         <source>Fee %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Kulu %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HistoryPage.qml" line="164"/>
+        <location filename="../qml/pages/HistoryPage.qml" line="164" />
         <source>Copy transaction ID</source>
-        <translation type="unfinished"></translation>
+        <translation>Kopioi tapahtuman tunniste</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HistoryPage.qml" line="168"/>
+        <location filename="../qml/pages/HistoryPage.qml" line="168" />
         <source>Open in browser</source>
-        <translation type="unfinished"></translation>
+        <translation>Avaa selaimessa</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HistoryPage.qml" line="197"/>
+        <location filename="../qml/pages/HistoryPage.qml" line="197" />
         <source>Load more</source>
-        <translation type="unfinished"></translation>
+        <translation>Lataa lisää</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HistoryPage.qml" line="205"/>
+        <location filename="../qml/pages/HistoryPage.qml" line="205" />
         <source>No transactions</source>
-        <translation type="unfinished"></translation>
+        <translation>Ei tapahtumia</translation>
     </message>
 </context>
 <context>
     <name>Kraken</name>
     <message>
-        <location filename="../src/kraken.cpp" line="36"/>
-        <location filename="../src/kraken.cpp" line="47"/>
-        <location filename="../src/kraken.cpp" line="54"/>
+        <location filename="../src/kraken.cpp" line="36" />
+        <location filename="../src/kraken.cpp" line="47" />
+        <location filename="../src/kraken.cpp" line="54" />
         <source>Unexpected response</source>
-        <translation type="unfinished"></translation>
+        <translation>Odottamaton vastaus</translation>
     </message>
 </context>
 <context>
     <name>MainPage</name>
     <message>
-        <location filename="../qml/pages/MainPage.qml" line="30"/>
+        <location filename="../qml/pages/MainPage.qml" line="30" />
         <source>Settings</source>
-        <translation type="unfinished"></translation>
+        <translation>Asetukset</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MainPage.qml" line="34"/>
+        <location filename="../qml/pages/MainPage.qml" line="34" />
         <source>Add address</source>
-        <translation type="unfinished"></translation>
+        <translation>Lisää osoite</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MainPage.qml" line="38"/>
+        <location filename="../qml/pages/MainPage.qml" line="38" />
         <source>Refresh</source>
-        <translation type="unfinished"></translation>
+        <translation>Päivitä</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MainPage.qml" line="49"/>
+        <location filename="../qml/pages/MainPage.qml" line="49" />
         <source>Crypto Address Tracker</source>
-        <translation type="unfinished"></translation>
+        <translation>Krypto-osoitteet</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MainPage.qml" line="22"/>
+        <location filename="../qml/pages/MainPage.qml" line="22" />
         <source>Lock</source>
-        <translation type="unfinished"></translation>
+        <translation>Lukitse</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MainPage.qml" line="26"/>
+        <location filename="../qml/pages/MainPage.qml" line="26" />
         <source>Change PIN</source>
-        <translation type="unfinished"></translation>
+        <translation>Vaihda PIN</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MainPage.qml" line="66"/>
+        <location filename="../qml/pages/MainPage.qml" line="66" />
         <source>%1 price unavailable</source>
-        <translation type="unfinished"></translation>
+        <translation>%1-hinta ei saatavilla</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MainPage.qml" line="74"/>
+        <location filename="../qml/pages/MainPage.qml" line="74" />
         <source>Incomplete: %n address(es) could not be loaded, totals leave them out</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-        </translation>
+        <translation><numerusform>Puutteellinen: %n osoite jäi lataamatta, eikä se ole mukana summissa</numerusform><numerusform>Puutteellinen: %n osoitetta jäi lataamatta, eivätkä ne ole mukana summissa</numerusform></translation>
     </message>
     <message>
-        <location filename="../qml/pages/MainPage.qml" line="83"/>
+        <location filename="../qml/pages/MainPage.qml" line="83" />
         <source>Refreshing…</source>
-        <translation type="unfinished"></translation>
+        <translation>Päivitetään…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MainPage.qml" line="84"/>
+        <location filename="../qml/pages/MainPage.qml" line="84" />
         <source>Last refresh %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Päivitetty %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MainPage.qml" line="100"/>
+        <location filename="../qml/pages/MainPage.qml" line="100" />
         <source>Removing</source>
-        <translation type="unfinished"></translation>
+        <translation>Poistetaan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MainPage.qml" line="145"/>
+        <location filename="../qml/pages/MainPage.qml" line="145" />
         <source>Pending %1 %2</source>
-        <translation type="unfinished"></translation>
+        <translation>Vahvistamatta %1 %2</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MainPage.qml" line="163"/>
+        <location filename="../qml/pages/MainPage.qml" line="163" />
         <source>Edit label</source>
-        <translation type="unfinished"></translation>
+        <translation>Muokkaa nimeä</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MainPage.qml" line="169"/>
+        <location filename="../qml/pages/MainPage.qml" line="169" />
         <source>Remove</source>
-        <translation type="unfinished"></translation>
+        <translation>Poista</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MainPage.qml" line="178"/>
+        <location filename="../qml/pages/MainPage.qml" line="178" />
         <source>No addresses</source>
-        <translation type="unfinished"></translation>
+        <translation>Ei osoitteita</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MainPage.qml" line="179"/>
+        <location filename="../qml/pages/MainPage.qml" line="179" />
         <source>Pull down to add an address to watch</source>
-        <translation type="unfinished"></translation>
+        <translation>Lisää seurattava osoite vetämällä alas</translation>
     </message>
 </context>
 <context>
     <name>PinPage</name>
     <message>
-        <location filename="../qml/pages/PinPage.qml" line="19"/>
+        <location filename="../qml/pages/PinPage.qml" line="19" />
         <source>Choose a PIN</source>
-        <translation type="unfinished"></translation>
+        <translation>Valitse PIN</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PinPage.qml" line="20"/>
+        <location filename="../qml/pages/PinPage.qml" line="20" />
         <source>Type the PIN again</source>
-        <translation type="unfinished"></translation>
+        <translation>Anna PIN uudelleen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PinPage.qml" line="21"/>
+        <location filename="../qml/pages/PinPage.qml" line="21" />
         <source>Crypto Address Tracker</source>
-        <translation type="unfinished"></translation>
+        <translation>Krypto-osoitteet</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PinPage.qml" line="33"/>
+        <location filename="../qml/pages/PinPage.qml" line="33" />
         <source>At least %1 digits</source>
-        <translation type="unfinished"></translation>
+        <translation>Vähintään %1 numeroa</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PinPage.qml" line="42"/>
+        <location filename="../qml/pages/PinPage.qml" line="42" />
         <source>The PINs did not match. Try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>PIN-koodit eivät täsmänneet. Yritä uudelleen.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PinPage.qml" line="106"/>
+        <location filename="../qml/pages/PinPage.qml" line="106" />
         <source>The addresses are encrypted with this PIN. Use at least %1 digits; 6 or more is much safer. If you forget the PIN, the saved addresses cannot be recovered.</source>
-        <translation type="unfinished"></translation>
+        <translation>Osoitteet salataan tällä PIN-koodilla. Käytä vähintään %1 numeroa; 6 tai enemmän on paljon turvallisempi. Jos unohdat PIN-koodin, tallennettuja osoitteita ei voi palauttaa.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PinPage.qml" line="124"/>
+        <location filename="../qml/pages/PinPage.qml" line="124" />
         <source>Enter your PIN</source>
-        <translation type="unfinished"></translation>
+        <translation>Anna PIN</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PinPage.qml" line="125"/>
+        <location filename="../qml/pages/PinPage.qml" line="125" />
         <source>Type the same PIN again</source>
-        <translation type="unfinished"></translation>
+        <translation>Anna sama PIN uudelleen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PinPage.qml" line="126"/>
+        <location filename="../qml/pages/PinPage.qml" line="126" />
         <source>Type a new PIN</source>
-        <translation type="unfinished"></translation>
+        <translation>Anna uusi PIN</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PinPage.qml" line="141"/>
+        <location filename="../qml/pages/PinPage.qml" line="141" />
         <source>Too many wrong PINs. Try again in %1 s.</source>
-        <translation type="unfinished"></translation>
+        <translation>Liian monta väärää PIN-koodia. Yritä uudelleen %1 s kuluttua.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PinPage.qml" line="168"/>
+        <location filename="../qml/pages/PinPage.qml" line="168" />
         <source>Open</source>
-        <translation type="unfinished"></translation>
+        <translation>Avaa</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PinPage.qml" line="168"/>
+        <location filename="../qml/pages/PinPage.qml" line="168" />
         <source>Next</source>
-        <translation type="unfinished"></translation>
+        <translation>Seuraava</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PinPage.qml" line="168"/>
+        <location filename="../qml/pages/PinPage.qml" line="168" />
         <source>Create</source>
-        <translation type="unfinished"></translation>
+        <translation>Luo</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PinPage.qml" line="180"/>
+        <location filename="../qml/pages/PinPage.qml" line="180" />
         <source>Forgot PIN?</source>
-        <translation type="unfinished"></translation>
+        <translation>Unohditko PIN-koodin?</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PinPage.qml" line="191"/>
+        <location filename="../qml/pages/PinPage.qml" line="191" />
         <source>Addresses deleted</source>
-        <translation type="unfinished"></translation>
+        <translation>Osoitteet poistettu</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PinPage.qml" line="198"/>
+        <location filename="../qml/pages/PinPage.qml" line="198" />
         <source>Delete</source>
-        <translation type="unfinished"></translation>
+        <translation>Poista</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PinPage.qml" line="204"/>
+        <location filename="../qml/pages/PinPage.qml" line="204" />
         <source>Delete all saved addresses and choose a new PIN? The addresses cannot be recovered without the old PIN.</source>
-        <translation type="unfinished"></translation>
+        <translation>Poistetaanko kaikki tallennetut osoitteet ja valitaan uusi PIN? Osoitteita ei voi palauttaa ilman vanhaa PIN-koodia.</translation>
     </message>
 </context>
 <context>
     <name>SettingsDialog</name>
     <message>
-        <location filename="../qml/pages/SettingsDialog.qml" line="33"/>
+        <location filename="../qml/pages/SettingsDialog.qml" line="33" />
         <source>Save</source>
-        <translation type="unfinished"></translation>
+        <translation>Tallenna</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDialog.qml" line="34"/>
+        <location filename="../qml/pages/SettingsDialog.qml" line="34" />
         <source>Settings</source>
-        <translation type="unfinished"></translation>
+        <translation>Asetukset</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDialog.qml" line="37"/>
+        <location filename="../qml/pages/SettingsDialog.qml" line="37" />
         <source>Values</source>
-        <translation type="unfinished"></translation>
+        <translation>Arvot</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDialog.qml" line="41"/>
+        <location filename="../qml/pages/SettingsDialog.qml" line="41" />
         <source>Currency</source>
-        <translation type="unfinished"></translation>
+        <translation>Valuutta</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDialog.qml" line="44"/>
+        <location filename="../qml/pages/SettingsDialog.qml" line="44" />
         <source>Euro (EUR)</source>
-        <translation type="unfinished"></translation>
+        <translation>Euro (EUR)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDialog.qml" line="45"/>
+        <location filename="../qml/pages/SettingsDialog.qml" line="45" />
         <source>US dollar (USD)</source>
-        <translation type="unfinished"></translation>
+        <translation>Yhdysvaltain dollari (USD)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDialog.qml" line="51"/>
+        <location filename="../qml/pages/SettingsDialog.qml" line="51" />
         <source>Refresh every</source>
-        <translation type="unfinished"></translation>
+        <translation>Päivitysväli</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDialog.qml" line="52"/>
+        <location filename="../qml/pages/SettingsDialog.qml" line="52" />
         <source>Also while the app is in the background, but only after you have entered the PIN.</source>
-        <translation type="unfinished"></translation>
+        <translation>Myös sovelluksen ollessa taustalla, mutta vasta kun PIN on annettu.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDialog.qml" line="55"/>
+        <location filename="../qml/pages/SettingsDialog.qml" line="55" />
         <source>Never (off)</source>
-        <translation type="unfinished"></translation>
+        <translation>Ei koskaan (pois)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDialog.qml" line="56"/>
+        <location filename="../qml/pages/SettingsDialog.qml" line="56" />
         <source>5 minutes</source>
-        <translation type="unfinished"></translation>
+        <translation>5 minuuttia</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDialog.qml" line="57"/>
+        <location filename="../qml/pages/SettingsDialog.qml" line="57" />
         <source>15 minutes</source>
-        <translation type="unfinished"></translation>
+        <translation>15 minuuttia</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDialog.qml" line="58"/>
+        <location filename="../qml/pages/SettingsDialog.qml" line="58" />
         <source>30 minutes</source>
-        <translation type="unfinished"></translation>
+        <translation>30 minuuttia</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDialog.qml" line="59"/>
+        <location filename="../qml/pages/SettingsDialog.qml" line="59" />
         <source>1 hour</source>
-        <translation type="unfinished"></translation>
+        <translation>1 tunti</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDialog.qml" line="63"/>
+        <location filename="../qml/pages/SettingsDialog.qml" line="63" />
         <source>Security</source>
-        <translation type="unfinished"></translation>
+        <translation>Tietoturva</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDialog.qml" line="67"/>
+        <location filename="../qml/pages/SettingsDialog.qml" line="67" />
         <source>Lock when leaving the foreground</source>
-        <translation type="unfinished"></translation>
+        <translation>Lukitse, kun sovelluksesta poistutaan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDialog.qml" line="68"/>
+        <location filename="../qml/pages/SettingsDialog.qml" line="68" />
         <source>Off: the app locks only when it is closed or you pick Lock, so the cover keeps showing the totals. On: it locks as soon as you leave it; the cover then cannot show totals and background refresh stops until you enter the PIN.</source>
-        <translation type="unfinished"></translation>
+        <translation>Pois: sovellus lukittuu vain, kun se suljetaan tai valitset Lukitse, joten kansi näyttää summat edelleen. Päällä: sovellus lukittuu heti, kun poistut siitä; kansi ei silloin voi näyttää summia, ja taustapäivitys pysähtyy, kunnes annat PIN-koodin.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDialog.qml" line="72"/>
+        <location filename="../qml/pages/SettingsDialog.qml" line="72" />
         <source>Server</source>
-        <translation type="unfinished"></translation>
+        <translation>Palvelin</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDialog.qml" line="77"/>
+        <location filename="../qml/pages/SettingsDialog.qml" line="77" />
         <source>Esplora API address</source>
-        <translation type="unfinished"></translation>
+        <translation>Esplora-rajapinnan osoite</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDialog.qml" line="91"/>
+        <location filename="../qml/pages/SettingsDialog.qml" line="91" />
         <source>Default</source>
-        <translation type="unfinished"></translation>
+        <translation>Oletus</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDialog.qml" line="96"/>
+        <location filename="../qml/pages/SettingsDialog.qml" line="96" />
         <source>mempool.space onion</source>
-        <translation type="unfinished"></translation>
+        <translation>mempool.space (onion)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDialog.qml" line="109"/>
+        <location filename="../qml/pages/SettingsDialog.qml" line="109" />
         <source>The server sees all your addresses together. Use your own server or Tor for privacy.</source>
-        <translation type="unfinished"></translation>
+        <translation>Palvelin näkee kaikki osoitteesi yhdessä. Käytä yksityisyyden vuoksi omaa palvelinta tai Toria.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDialog.qml" line="115"/>
+        <location filename="../qml/pages/SettingsDialog.qml" line="115" />
         <source>Proxy</source>
-        <translation type="unfinished"></translation>
+        <translation>Välityspalvelin</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDialog.qml" line="119"/>
+        <location filename="../qml/pages/SettingsDialog.qml" line="119" />
         <source>Use a proxy for all requests</source>
-        <translation type="unfinished"></translation>
+        <translation>Käytä välityspalvelinta kaikille pyynnöille</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDialog.qml" line="120"/>
+        <location filename="../qml/pages/SettingsDialog.qml" line="120" />
         <source>Fails closed: if the proxy is unreachable, nothing is sent directly.</source>
-        <translation type="unfinished"></translation>
+        <translation>Jos välityspalvelimeen ei saada yhteyttä, mitään ei lähetetä suoraan.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDialog.qml" line="127"/>
+        <location filename="../qml/pages/SettingsDialog.qml" line="127" />
         <source>Type</source>
-        <translation type="unfinished"></translation>
+        <translation>Tyyppi</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDialog.qml" line="139"/>
+        <location filename="../qml/pages/SettingsDialog.qml" line="139" />
         <source>Proxy host</source>
-        <translation type="unfinished"></translation>
+        <translation>Välityspalvelimen osoite</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDialog.qml" line="143"/>
+        <location filename="../qml/pages/SettingsDialog.qml" line="143" />
         <source>Enter the proxy host name or IP address</source>
-        <translation type="unfinished"></translation>
+        <translation>Anna välityspalvelimen nimi tai IP-osoite</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDialog.qml" line="152"/>
+        <location filename="../qml/pages/SettingsDialog.qml" line="152" />
         <source>Proxy port</source>
-        <translation type="unfinished"></translation>
+        <translation>Välityspalvelimen portti</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDialog.qml" line="156"/>
+        <location filename="../qml/pages/SettingsDialog.qml" line="156" />
         <source>Enter a proxy port from 1 to 65535</source>
-        <translation type="unfinished"></translation>
+        <translation>Anna portti väliltä 1–65535</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDialog.qml" line="164"/>
+        <location filename="../qml/pages/SettingsDialog.qml" line="164" />
         <source>Tor preset (SOCKS5 127.0.0.1:9050)</source>
-        <translation type="unfinished"></translation>
+        <translation>Tor-esiasetus (SOCKS5 127.0.0.1:9050)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDialog.qml" line="172"/>
+        <location filename="../qml/pages/SettingsDialog.qml" line="172" />
         <source>With SOCKS5 every request gets its own random login, so Tor uses a separate circuit for each address.</source>
-        <translation type="unfinished"></translation>
+        <translation>SOCKS5:llä jokainen pyyntö saa oman satunnaisen tunnuksen, joten Tor käyttää jokaiselle osoitteelle eri reittiä.</translation>
     </message>
 </context>
 <context>
     <name>harbour-crypto-address-tracker</name>
     <message>
-        <location filename="../qml/harbour-crypto-address-tracker.qml" line="16"/>
+        <location filename="../qml/harbour-crypto-address-tracker.qml" line="16" />
         <source>The PIN can only contain digits.</source>
-        <translation type="unfinished"></translation>
+        <translation>PIN voi sisältää vain numeroita.</translation>
     </message>
     <message>
-        <location filename="../qml/harbour-crypto-address-tracker.qml" line="17"/>
+        <location filename="../qml/harbour-crypto-address-tracker.qml" line="17" />
         <source>The PIN must have at least %1 digits.</source>
-        <translation type="unfinished"></translation>
+        <translation>PIN-koodissa on oltava vähintään %1 numeroa.</translation>
     </message>
     <message>
-        <location filename="../qml/harbour-crypto-address-tracker.qml" line="18"/>
+        <location filename="../qml/harbour-crypto-address-tracker.qml" line="18" />
         <source>The PIN can have at most %1 digits.</source>
-        <translation type="unfinished"></translation>
+        <translation>PIN-koodissa voi olla enintään %1 numeroa.</translation>
     </message>
     <message>
-        <location filename="../qml/harbour-crypto-address-tracker.qml" line="19"/>
+        <location filename="../qml/harbour-crypto-address-tracker.qml" line="19" />
         <source>Addresses are already saved.</source>
-        <translation type="unfinished"></translation>
+        <translation>Osoitteet on jo tallennettu.</translation>
     </message>
     <message>
-        <location filename="../qml/harbour-crypto-address-tracker.qml" line="20"/>
+        <location filename="../qml/harbour-crypto-address-tracker.qml" line="20" />
         <source>The address file is damaged.</source>
-        <translation type="unfinished"></translation>
+        <translation>Osoitetiedosto on vioittunut.</translation>
     </message>
     <message>
-        <location filename="../qml/harbour-crypto-address-tracker.qml" line="21"/>
+        <location filename="../qml/harbour-crypto-address-tracker.qml" line="21" />
         <source>The address file was made by a newer version of the app.</source>
-        <translation type="unfinished"></translation>
+        <translation>Osoitetiedosto on tehty sovelluksen uudemmalla versiolla.</translation>
     </message>
     <message>
-        <location filename="../qml/harbour-crypto-address-tracker.qml" line="22"/>
+        <location filename="../qml/harbour-crypto-address-tracker.qml" line="22" />
         <source>The app is locked.</source>
-        <translation type="unfinished"></translation>
+        <translation>Sovellus on lukittu.</translation>
     </message>
     <message>
-        <location filename="../qml/harbour-crypto-address-tracker.qml" line="23"/>
+        <location filename="../qml/harbour-crypto-address-tracker.qml" line="23" />
         <source>Wrong PIN.</source>
-        <translation type="unfinished"></translation>
+        <translation>Väärä PIN.</translation>
     </message>
     <message>
-        <location filename="../qml/harbour-crypto-address-tracker.qml" line="24"/>
+        <location filename="../qml/harbour-crypto-address-tracker.qml" line="24" />
         <source>Too many wrong PINs.</source>
-        <translation type="unfinished"></translation>
+        <translation>Liian monta väärää PIN-koodia.</translation>
     </message>
     <message>
-        <location filename="../qml/harbour-crypto-address-tracker.qml" line="25"/>
+        <location filename="../qml/harbour-crypto-address-tracker.qml" line="25" />
         <source>The current PIN is wrong.</source>
-        <translation type="unfinished"></translation>
+        <translation>Nykyinen PIN on väärä.</translation>
     </message>
     <message>
-        <location filename="../qml/harbour-crypto-address-tracker.qml" line="26"/>
+        <location filename="../qml/harbour-crypto-address-tracker.qml" line="26" />
         <source>Could not save the addresses.</source>
-        <translation type="unfinished"></translation>
+        <translation>Osoitteiden tallennus epäonnistui.</translation>
     </message>
     <message>
-        <location filename="../qml/harbour-crypto-address-tracker.qml" line="27"/>
+        <location filename="../qml/harbour-crypto-address-tracker.qml" line="27" />
         <source>The system encryption library (OpenSSL) is not available.</source>
-        <translation type="unfinished"></translation>
+        <translation>Järjestelmän salauskirjasto (OpenSSL) ei ole käytettävissä.</translation>
     </message>
     <message>
-        <location filename="../qml/harbour-crypto-address-tracker.qml" line="28"/>
+        <location filename="../qml/harbour-crypto-address-tracker.qml" line="28" />
         <source>Internal error</source>
-        <translation type="unfinished"></translation>
+        <translation>Sisäinen virhe</translation>
     </message>
 </context>
 </TS>

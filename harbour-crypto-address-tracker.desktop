@@ -3,6 +3,7 @@ Type=Application
 Name=Crypto Address Tracker
 Name[fi]=Krypto-osoitteet
 Comment=Watch-only balances of crypto addresses
+Comment[fi]=Krypto-osoitteiden saldojen seuranta
 Icon=harbour-crypto-address-tracker
 Exec=harbour-crypto-address-tracker
 X-Nemo-Application-Type=silica-qt5
