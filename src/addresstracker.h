@@ -50,8 +50,13 @@ public:
                             QObject *parent = nullptr);
     ~AddressTracker();
 
-    bool unlocked() const { return m_vault->unlocked(); }
-    bool walletExists() const { return m_vault->exists(); }
+    // Demo mode (CRYPTO_TRACKER_DEMO=1, for screenshots): fixed fake addresses, balances, price and
+    // history, always unlocked. Nothing is read from or written to the vault, and no request is made.
+    void enableDemo();
+    bool demo() const { return m_demo; }
+
+    bool unlocked() const { return m_demo || m_vault->unlocked(); }
+    bool walletExists() const { return m_demo || m_vault->exists(); }
     bool pinBusy() const { return m_pinBusy; }
     int minPin() const { return Vault::MinPin; }
     int maxPin() const { return Vault::MaxPin; }
@@ -188,10 +193,12 @@ private:
     void onHistoryFinished(QNetworkReply *reply, int generation);
     void failHistory(const QString &error);
     void clearHistory();
+    void openDemoHistory(const Chain *chain, const QString &address);
 
     std::unique_ptr<Vault> m_vault;
     RefreshSchedule m_schedule;
     int m_refreshMinutes = 15;
+    bool m_demo = false;
     bool m_pinBusy = false;
     bool m_lockAfterPin = false;
     bool m_lockWhenLeaving = false;
