@@ -1098,6 +1098,43 @@ private slots:
 
     // ---- chain registry --------------------------------------------------------------------
 
+    // ---- demo mode ------------------------------------------------------------------------
+
+    void demoModeShowsFixedDataOffline()
+    {
+        freshSettings();
+        QTemporaryDir dir;
+        AddressTracker t(dir.path(), cheapOptions());
+        QVERIFY(!t.unlocked());
+        t.enableDemo();
+        QVERIFY(t.unlocked());
+        QVERIFY(t.walletExists());
+        const QVariantList list = t.entries();
+        QCOMPARE(list.size(), 4);
+        for (const QVariant &v : list) {
+            QVERIFY(Chain::byId(QStringLiteral("btc"))->isValidAddress(v.toMap().value(QStringLiteral("address")).toString()));
+            QVERIFY(!v.toMap().value(QStringLiteral("fiatText")).toString().isEmpty());
+        }
+        QVERIFY(!t.totalFiatText().isEmpty());
+        QCOMPARE(t.lastRefresh(), qint64(1768478400000LL));
+
+        // no request, no lock, no new address, nothing written
+        t.refresh();
+        QVERIFY(!t.busy());
+        t.lock();
+        QVERIFY(t.unlocked());
+        QVERIFY(!t.addAddress(QStringLiteral("btc"), GenesisAddress, QString()).isEmpty());
+        QCOMPARE(t.entries().size(), 4);
+        QVERIFY(QDir(dir.path()).entryList(QDir::Files).isEmpty());
+
+        // history is fixed and does not touch the network
+        t.openHistory(QStringLiteral("btc"), QStringLiteral("1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"));
+        QVERIFY(!t.historyBusy());
+        QVERIFY(t.historyError().isEmpty());
+        QVERIFY(t.historyTxs().size() >= 3);
+        t.closeHistory();
+    }
+
     void bitcoinChain()
     {
         const Chain *c = Chain::byId(QStringLiteral("btc"));

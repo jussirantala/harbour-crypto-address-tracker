@@ -6,7 +6,9 @@ ApplicationWindow {
     id: app
 
     // every start asks for the PIN (or to choose one on the first start)
-    initialPage: Component { PinPage { mode: tracker.walletExists ? "unlock" : "create" } }
+    initialPage: tracker.unlocked ? listPage : pinPage
+    Component { id: pinPage; PinPage { mode: tracker.walletExists ? "unlock" : "create" } }
+    Component { id: listPage; MainPage { } }
     cover: Qt.resolvedUrl("cover/CoverPage.qml")
     allowedOrientations: defaultAllowedOrientations
 

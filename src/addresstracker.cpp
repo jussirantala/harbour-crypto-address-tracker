@@ -91,6 +91,79 @@ AddressTracker::~AddressTracker()
     QThreadPool::globalInstance()->waitForDone();
 }
 
+// ---- demo mode -----------------------------------------------------------------------
+
+namespace {
+
+// well-known public Bitcoin addresses with made-up labels and balances
+struct DemoAddress {
+    const char *address;
+    const char *label;
+    qint64 confirmed;       // sats
+    qint64 pending;
+};
+
+const DemoAddress DemoAddresses[] = {
+    { "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa", "Genesis block", 68523140LL, 0 },
+    { "34xp4vRoCGJym3xR7yCVPFHoCNxv4Twseo", "Savings", 123456789LL, 0 },
+    { "3D2oetdNuZUqQHPJmcMDDHYoqkyNVsFk9r", "Coffee fund", 4215000LL, 1500000LL },
+    { "bc1qm34lsc65zpw79lxes69zkqmk6ee3ewf0j77s3h", "Cold storage", 250000000LL, 0 },
+};
+const double DemoPriceEur = 91500.0;
+const qint64 DemoTipHeight = 930000;
+const qint64 DemoLastRefreshUtc = 1768478400000LL;      // 2026-01-15 12:00 UTC
+
+} // namespace
+
+void AddressTracker::enableDemo()
+{
+    m_demo = true;
+    m_entries.clear();
+    for (const DemoAddress &d : DemoAddresses) {
+        Entry e;
+        e.chain = Chain::byId(QStringLiteral("btc"));
+        e.address = QString::fromLatin1(d.address);
+        e.label = QString::fromLatin1(d.label);
+        e.state = Ok;
+        e.balance.ok = true;
+        e.balance.confirmed = d.confirmed;
+        e.balance.pending = d.pending;
+        m_entries.append(e);
+    }
+    m_currency = QStringLiteral("EUR");
+    m_prices.clear();
+    m_prices.insert(QStringLiteral("btc"), DemoPriceEur);
+    m_lastRefresh = DemoLastRefreshUtc;
+    m_schedule.stop();
+    emit currencyChanged();
+    emit entriesChanged();
+    emit walletExistsChanged();
+    emit unlockedChanged();
+}
+
+void AddressTracker::openDemoHistory(const Chain *chain, const QString &address)
+{
+    clearHistory();
+    m_histChain = chain;
+    m_histAddress = address;
+    m_histTip = DemoTipHeight;
+    const qint64 sats[] = { 1500000LL, 4215000LL, -2000000LL, 2000000LL, 100000000LL };
+    const qint64 heights[] = { 0, 929990, 929800, 929500, 928000 };
+    for (int i = 0; i < 5; ++i) {
+        Transaction tx;
+        tx.txid = QStringLiteral("%1").arg(quint64(0xa11ce5 + i * 0x1f3b7), 64, 16, QLatin1Char('0'));
+        tx.net = sats[i];
+        tx.fee = sats[i] < 0 ? 12400 : -1;
+        tx.confirmed = heights[i] > 0;
+        tx.blockHeight = heights[i];
+        tx.blockTime = DemoLastRefreshUtc / 1000 - (DemoTipHeight - heights[i]) * 600;
+        if (!tx.confirmed)
+            tx.blockTime = 0;
+        m_histTxs.append(tx);
+    }
+    emit historyChanged();
+}
+
 // ---- PIN, lock -----------------------------------------------------------------------
 
 void AddressTracker::startPin(const QString &op, std::function<int()> work)
@@ -149,6 +222,8 @@ void AddressTracker::finishPin(const QString &op, int error, int wait)
 
 void AddressTracker::lock()
 {
+    if (m_demo)
+        return;
     if (m_pinBusy) {                    // an unlock is running: lock as soon as it ends
         m_lockAfterPin = true;
         return;
@@ -220,7 +295,7 @@ QVariantList AddressTracker::currencies() const
 
 void AddressTracker::setCurrency(const QString &code)
 {
-    if (!Currency::isSupported(code) || code == m_currency)
+    if (m_demo || !Currency::isSupported(code) || code == m_currency)
         return;
     m_currency = code;
     m_settings.setValue(QStringLiteral("display/currency"), code);
@@ -267,7 +342,7 @@ void AddressTracker::setRefreshMinutes(int minutes)
 void AddressTracker::rearm(bool afterFailure)
 {
     m_schedule.stop();
-    if (!unlocked() || m_refreshMinutes <= 0)
+    if (m_demo || !unlocked() || m_refreshMinutes <= 0)
         return;
     const int interval = m_refreshMinutes * 60;
     m_schedule.arm(afterFailure ? qMin(RetrySeconds, interval) : interval);
@@ -333,6 +408,8 @@ void AddressTracker::applyVaultData()
 // Everything secret (addresses, labels, balances, prices, times) goes into the encrypted file.
 bool AddressTracker::persist()
 {
+    if (m_demo)
+        return true;                    // nothing is saved in demo mode
     if (!unlocked())
         return false;
     QJsonArray list;
@@ -388,6 +465,8 @@ QString AddressTracker::addressProblem(const QString &chainId, const QString &in
 
 QString AddressTracker::addAddress(const QString &chainId, const QString &input, const QString &label)
 {
+    if (m_demo)
+        return tr("Not available in demo mode");
     if (!unlocked())
         return tr("The app is locked");
     const QString problem = addressProblem(chainId, input);
@@ -645,7 +724,7 @@ void AddressTracker::setBusy(bool busy)
 
 void AddressTracker::refresh()
 {
-    if (m_busy || !unlocked())
+    if (m_demo || m_busy || !unlocked())
         return;
     m_anySuccess = false;
     const QList<const Chain *> all = Chain::all();
@@ -865,6 +944,10 @@ void AddressTracker::openHistory(const QString &chainId, const QString &address)
     const Chain *chain = Chain::byId(chainId);
     if (!unlocked() || !chain || indexOf(chain, address) < 0)
         return;
+    if (m_demo) {
+        openDemoHistory(chain, address);
+        return;
+    }
     clearHistory();
     m_histChain = chain;
     m_histAddress = address;
@@ -873,14 +956,14 @@ void AddressTracker::openHistory(const QString &chainId, const QString &address)
 
 void AddressTracker::refreshHistory()
 {
-    if (!m_histChain || m_histBusy)
+    if (m_demo || !m_histChain || m_histBusy)
         return;
     startHistory(true, QString(), false);
 }
 
 void AddressTracker::loadMoreHistory()
 {
-    if (!m_histChain || m_histBusy || m_histNext.isEmpty())
+    if (m_demo || !m_histChain || m_histBusy || m_histNext.isEmpty())
         return;
     startHistory(false, m_histNext, true);
 }
