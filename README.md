@@ -127,4 +127,14 @@ catalogue with `lupdate harbour-crypto-address-tracker.pro`.
 
 Not affiliated with mempool.space, Blockstream or Kraken. Not financial advice.
 
+## Contributing
+
+Open a pull request against `main` (never push directly to `main`). Use
+[Conventional Commits](https://www.conventionalcommits.org/) for commit and PR titles, for
+example `feat: ...` or `fix: ...`, and run the tests above first. See `AGENTS.md` for details.
+
+## Support
+
+If you find the app useful you can support the author through the Sponsor button on GitHub.
+
 License: GPL-3.0-or-later (see `LICENSE`).
