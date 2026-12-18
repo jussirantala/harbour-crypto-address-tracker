@@ -1,0 +1,109 @@
+# Tests on every push and pull request. On a v* tag it also builds the RPMs with the
+# Sailfish OS Platform SDK (Docker images by coderus) and attaches them to a GitHub
+# release. The RPM build can also be started by hand from the Actions tab.
+# Built against an older SDK so the packages also install on older Sailfish OS versions.
+name: CI
+
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# a newer push to the same ref supersedes the older run; tag (release) runs always finish
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+env:
+  SFOS_VERSION: 4.6.0.13
+
+jobs:
+  actionlint:
+    runs-on: ubuntu-latest
+    env:
+      ACTIONLINT_VERSION: 1.7.12
+      ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Lint workflows
+        run: |
+          tarball="actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          curl -fsSLo "$RUNNER_TEMP/$tarball" \
+            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/$tarball"
+          echo "$ACTIONLINT_SHA256  $RUNNER_TEMP/$tarball" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$tarball" -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint" -color
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Shell scripts
+        run: shellcheck tools/*.sh
+      # The tests are offline and build against the runner's Qt 5; the RPM job runs them
+      # again against the device's Qt under the SDK's qemu.
+      - name: Install Qt
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends qtbase5-dev qtbase5-dev-tools qt5-qmake libssl-dev pkg-config
+      - name: C++ unit tests
+        run: |
+          mkdir -p "$RUNNER_TEMP/tests" && cd "$RUNNER_TEMP/tests"
+          qmake "$GITHUB_WORKSPACE/tests/tests.pro"
+          make -j"$(nproc)"
+          ./tst_tracker
+
+  rpm:
+    needs: test
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [aarch64, armv7hl, i486]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          mkdir -p output && chmod 777 output
+          docker run --rm --privileged -v "$PWD:/share" \
+            "coderus/sailfishos-platform-sdk-$ARCH:$SFOS_VERSION" \
+            /bin/bash /share/tools/sdk-build.sh /share /share/output "SailfishOS-$SFOS_VERSION-$ARCH"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rpm-${{ matrix.arch }}
+          path: output/*.rpm
+          if-no-files-found: error
+
+  # one job attaches all RPMs, so parallel matrix jobs never race to create the release
+  release:
+    needs: rpm
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: rpm-*
+          path: output
+          merge-multiple: true
+      - run: ls -l output
+      - uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        with:
+          files: output/*.rpm
+          fail_on_unmatched_files: true
+          generate_release_notes: true
