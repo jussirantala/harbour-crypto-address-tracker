@@ -38,7 +38,9 @@ address in your list, together, from your IP address.** What the app does about 
 - **Proxy (off by default).** Settings: SOCKS5 or HTTP proxy, host and port, with a *Tor preset*
   (SOCKS5 `127.0.0.1:9050`). It applies to all requests, balances and price. With SOCKS5 host
   names are resolved by the proxy (no local DNS lookup). If the proxy is unreachable the request
-  fails with an error; the app never falls back to a direct connection.
+  fails with an error; the app never falls back to a direct connection. The same
+  applies to a saved proxy setting that is no longer valid: requests are refused ("Check the
+  proxy settings") until you correct it in Settings.
 - **Tor circuits.** With SOCKS5 each request uses a new random user name and password, so Tor's
   default `IsolateSOCKSAuth` puts every address (and the price request) on its own circuit.
   The app does not include or start Tor: run it yourself (or any SOCKS5 proxy).
