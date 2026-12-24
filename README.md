@@ -84,8 +84,10 @@ Qt 5.6 C++ and QML with Sailfish Silica, packaged with `rpm/harbour-crypto-addre
 Build for the target device in the Sailfish OS SDK (`mb2 build`), or on the device itself:
 
 ```sh
-tar --exclude=.git -cjf ~/rpmbuild/SOURCES/harbour-crypto-address-tracker-0.1.0.tar.bz2 \
-    --transform 's,^\.,harbour-crypto-address-tracker-0.1.0,' .
+ver=$(sed -n 's/^Version:[[:space:]]*//p' rpm/harbour-crypto-address-tracker.spec)
+mkdir -p pkg/harbour-crypto-address-tracker-$ver
+git archive HEAD | tar -x -C pkg/harbour-crypto-address-tracker-$ver
+tar -cjf ~/rpmbuild/SOURCES/harbour-crypto-address-tracker-$ver.tar.bz2 -C pkg harbour-crypto-address-tracker-$ver
 rpmbuild -bb --define '__os_install_post /usr/lib/rpm/brp-compress; /usr/lib/rpm/brp-strip /usr/bin/strip' \
     --define 'debug_package %{nil}' rpm/harbour-crypto-address-tracker.spec
 ```
