@@ -43,85 +43,85 @@
 <context>
     <name>AddressTracker</name>
     <message>
-        <location filename="../src/addresstracker.cpp" line="467"/>
-        <location filename="../src/addresstracker.cpp" line="570"/>
+        <location filename="../src/addresstracker.cpp" line="471"/>
+        <location filename="../src/addresstracker.cpp" line="574"/>
         <source>Unknown blockchain</source>
         <translation>Tuntematon lohkoketju</translation>
     </message>
     <message>
-        <location filename="../src/addresstracker.cpp" line="470"/>
+        <location filename="../src/addresstracker.cpp" line="474"/>
         <source>Not a valid %1 address (mainnet only)</source>
         <translation>Ei kelvollinen %1-osoite (vain pääverkko)</translation>
     </message>
     <message>
-        <location filename="../src/addresstracker.cpp" line="472"/>
+        <location filename="../src/addresstracker.cpp" line="476"/>
         <source>This address is already in the list</source>
         <translation>Osoite on jo listalla</translation>
     </message>
     <message>
-        <location filename="../src/addresstracker.cpp" line="479"/>
+        <location filename="../src/addresstracker.cpp" line="483"/>
         <source>Not available in demo mode</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/addresstracker.cpp" line="481"/>
+        <location filename="../src/addresstracker.cpp" line="485"/>
         <source>The app is locked</source>
         <translation>Sovellus on lukittu</translation>
     </message>
     <message>
-        <location filename="../src/addresstracker.cpp" line="492"/>
+        <location filename="../src/addresstracker.cpp" line="496"/>
         <source>Could not save the addresses</source>
         <translation>Osoitteiden tallennus epäonnistui</translation>
     </message>
     <message>
-        <location filename="../src/addresstracker.cpp" line="580"/>
+        <location filename="../src/addresstracker.cpp" line="584"/>
         <source>Unknown proxy type</source>
         <translation>Tuntematon välityspalvelimen tyyppi</translation>
     </message>
     <message>
-        <location filename="../src/addresstracker.cpp" line="581"/>
+        <location filename="../src/addresstracker.cpp" line="585"/>
         <source>Enter the proxy host name or IP address</source>
         <translation>Anna välityspalvelimen nimi tai IP-osoite</translation>
     </message>
     <message>
-        <location filename="../src/addresstracker.cpp" line="582"/>
+        <location filename="../src/addresstracker.cpp" line="586"/>
         <source>Enter a proxy port from 1 to 65535</source>
         <translation>Anna portti väliltä 1–65535</translation>
     </message>
     <message>
-        <location filename="../src/addresstracker.cpp" line="588"/>
+        <location filename="../src/addresstracker.cpp" line="592"/>
         <source>Enter an http:// or https:// address</source>
         <translation>Anna http://- tai https://-osoite</translation>
     </message>
     <message>
-        <location filename="../src/addresstracker.cpp" line="590"/>
-        <location filename="../src/addresstracker.cpp" line="827"/>
-        <location filename="../src/addresstracker.cpp" line="1028"/>
+        <location filename="../src/addresstracker.cpp" line="594"/>
+        <location filename="../src/addresstracker.cpp" line="833"/>
+        <location filename="../src/addresstracker.cpp" line="1034"/>
         <source>A .onion server needs a SOCKS5 proxy</source>
         <translation>.onion-palvelin vaatii SOCKS5-välityspalvelimen</translation>
     </message>
     <message>
-        <location filename="../src/addresstracker.cpp" line="819"/>
-        <location filename="../src/addresstracker.cpp" line="1024"/>
+        <location filename="../src/addresstracker.cpp" line="823"/>
+        <location filename="../src/addresstracker.cpp" line="1030"/>
         <source>Check the proxy settings</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/addresstracker.cpp" line="885"/>
-        <location filename="../src/addresstracker.cpp" line="1078"/>
+        <location filename="../src/addresstracker.cpp" line="891"/>
+        <location filename="../src/addresstracker.cpp" line="1084"/>
         <source>Request timed out</source>
         <translation>Pyyntö aikakatkaistiin</translation>
     </message>
     <message>
-        <location filename="../src/addresstracker.cpp" line="887"/>
-        <location filename="../src/addresstracker.cpp" line="1080"/>
+        <location filename="../src/addresstracker.cpp" line="893"/>
+        <location filename="../src/addresstracker.cpp" line="1086"/>
         <source>Proxy error: %1</source>
         <translation>Välityspalvelimen virhe: %1</translation>
     </message>
     <message>
-        <location filename="../src/addresstracker.cpp" line="893"/>
         <location filename="../src/addresstracker.cpp" line="899"/>
-        <location filename="../src/addresstracker.cpp" line="1104"/>
+        <location filename="../src/addresstracker.cpp" line="905"/>
+        <location filename="../src/addresstracker.cpp" line="1110"/>
         <source>HTTP error %1</source>
         <translation>HTTP-virhe %1</translation>
     </message>
