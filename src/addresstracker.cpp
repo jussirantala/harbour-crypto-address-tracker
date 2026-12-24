@@ -210,6 +210,8 @@ void AddressTracker::finishPin(const QString &op, int error, int wait)
         if (op == QLatin1String("changePin") && unlocked())
             persist();
     }
+    if (op == QLatin1String("changePin") && unlocked() && !m_busy && !m_schedule.isArmed())
+        rearm();                        // a due timer during the change was not served
     if (e == Vault::NoError && op != QLatin1String("changePin")) {
         applyVaultData();
         emit walletExistsChanged();
@@ -356,10 +358,12 @@ void AddressTracker::rearm(bool afterFailure)
 
 bool AddressTracker::autoRefreshDue()
 {
-    if (!unlocked() || m_pinBusy) {
+    if (!unlocked()) {
         m_schedule.stop();              // never while locked
         return false;
     }
+    if (m_pinBusy)                      // a PIN change is running: finishPin() arms again
+        return false;
     if (m_busy) {                       // never on top of a running refresh: its end re-arms
         return false;
     }

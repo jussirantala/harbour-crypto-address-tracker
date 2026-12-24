@@ -817,6 +817,21 @@ private slots:
         t.lock();
     }
 
+    void refreshTimerDuringChangePinIsRearmed()
+    {
+        freshSettings();
+        QTemporaryDir dir;
+        AddressTracker t(dir.path(), cheapOptions());
+        QCOMPARE(runPin(t, QStringLiteral("create"), QStringLiteral("1234")), QString());
+        QVERIFY(t.schedule().armedSeconds() > 0);
+        QSignalSpy spy(&t, &AddressTracker::pinFinished);
+        t.changePin(QStringLiteral("1234"), QStringLiteral("5678"));
+        QVERIFY(!t.autoRefreshDue());                                     // the timer fires during the change
+        QVERIFY(spy.wait(20000) || !spy.isEmpty());
+        QVERIFY(t.schedule().armedSeconds() > 0);                         // and is armed again afterwards
+        t.lock();
+    }
+
     void invalidSavedProxyRefusesRequests()
     {
         freshSettings();
