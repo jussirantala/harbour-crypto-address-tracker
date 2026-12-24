@@ -1,6 +1,6 @@
 Name:       harbour-crypto-address-tracker
 Summary:    Watch-only balances of crypto addresses
-Version:    0.1.0
+Version:    0.1.1
 Release:    1
 License:    GPL-3.0-or-later
 URL:        https://github.com/jussirantala/harbour-crypto-address-tracker
