@@ -8,3 +8,4 @@ Makefile
 *.rpm
 tests/tst_tracker
 .pro.user*
+pkg/

@@ -38,7 +38,9 @@ address in your list, together, from your IP address.** What the app does about 
 - **Proxy (off by default).** Settings: SOCKS5 or HTTP proxy, host and port, with a *Tor preset*
   (SOCKS5 `127.0.0.1:9050`). It applies to all requests, balances and price. With SOCKS5 host
   names are resolved by the proxy (no local DNS lookup). If the proxy is unreachable the request
-  fails with an error; the app never falls back to a direct connection.
+  fails with an error; the app never falls back to a direct connection. The same
+  applies to a saved proxy setting that is no longer valid: requests are refused ("Check the
+  proxy settings") until you correct it in Settings.
 - **Tor circuits.** With SOCKS5 each request uses a new random user name and password, so Tor's
   default `IsolateSOCKSAuth` puts every address (and the price request) on its own circuit.
   The app does not include or start Tor: run it yourself (or any SOCKS5 proxy).
@@ -84,8 +86,10 @@ Qt 5.6 C++ and QML with Sailfish Silica, packaged with `rpm/harbour-crypto-addre
 Build for the target device in the Sailfish OS SDK (`mb2 build`), or on the device itself:
 
 ```sh
-tar --exclude=.git -cjf ~/rpmbuild/SOURCES/harbour-crypto-address-tracker-0.1.0.tar.bz2 \
-    --transform 's,^\.,harbour-crypto-address-tracker-0.1.0,' .
+ver=$(sed -n 's/^Version:[[:space:]]*//p' rpm/harbour-crypto-address-tracker.spec)
+mkdir -p pkg/harbour-crypto-address-tracker-$ver
+git archive HEAD | tar -x -C pkg/harbour-crypto-address-tracker-$ver
+tar -cjf ~/rpmbuild/SOURCES/harbour-crypto-address-tracker-$ver.tar.bz2 -C pkg harbour-crypto-address-tracker-$ver
 rpmbuild -bb --define '__os_install_post /usr/lib/rpm/brp-compress; /usr/lib/rpm/brp-strip /usr/bin/strip' \
     --define 'debug_package %{nil}' rpm/harbour-crypto-address-tracker.spec
 ```

@@ -794,6 +794,71 @@ private slots:
         t.lock();
     }
 
+    void saveDuringChangePinIsDeferred()
+    {
+        freshSettings();
+        QTemporaryDir dir;
+        AddressTracker t(dir.path(), cheapOptions());
+        QCOMPARE(runPin(t, QStringLiteral("create"), QStringLiteral("1234")), QString());
+        QSignalSpy spy(&t, &AddressTracker::pinFinished);
+        t.changePin(QStringLiteral("1234"), QStringLiteral("5678"));
+        QVERIFY(t.pinBusy());
+        // a closed local port: no request leaves the machine
+        QCOMPARE(t.saveSettings(QStringLiteral("btc"), QString(), true, QStringLiteral("socks5"), QStringLiteral("127.0.0.1"), QStringLiteral("1")), QString());
+        // a save from the UI thread while the worker changes key and file
+        QCOMPARE(t.addAddress(QStringLiteral("btc"), GenesisAddress, QStringLiteral("During")), QString());
+        QVERIFY(spy.wait(20000) || !spy.isEmpty());
+        QCOMPARE(spy.first().at(1).toString(), QString());
+        t.lock();
+        QCOMPARE(runPin(t, QStringLiteral("unlock"), QStringLiteral("1234")), QStringLiteral("wrong_pin"));
+        QCOMPARE(runPin(t, QStringLiteral("unlock"), QStringLiteral("5678")), QString());
+        QCOMPARE(t.entries().size(), 1);
+        QCOMPARE(t.entries().first().toMap().value(QStringLiteral("label")).toString(), QStringLiteral("During"));
+        t.lock();
+    }
+
+    void refreshTimerDuringChangePinIsRearmed()
+    {
+        freshSettings();
+        QTemporaryDir dir;
+        AddressTracker t(dir.path(), cheapOptions());
+        QCOMPARE(runPin(t, QStringLiteral("create"), QStringLiteral("1234")), QString());
+        QVERIFY(t.schedule().armedSeconds() > 0);
+        QSignalSpy spy(&t, &AddressTracker::pinFinished);
+        t.changePin(QStringLiteral("1234"), QStringLiteral("5678"));
+        QVERIFY(!t.autoRefreshDue());                                     // the timer fires during the change
+        QVERIFY(spy.wait(20000) || !spy.isEmpty());
+        QVERIFY(t.schedule().armedSeconds() > 0);                         // and is armed again afterwards
+        t.lock();
+    }
+
+    void invalidSavedProxyRefusesRequests()
+    {
+        freshSettings();
+        QTemporaryDir dir;
+        {
+            AddressTracker t(dir.path(), cheapOptions());
+            QCOMPARE(runPin(t, QStringLiteral("create"), QStringLiteral("1234")), QString());
+            QCOMPARE(t.addAddress(QStringLiteral("btc"), GenesisAddress, QString()), QString());
+            t.lock();
+        }
+        QSettings s;
+        s.setValue(QStringLiteral("proxy/enabled"), true);
+        s.setValue(QStringLiteral("proxy/host"), QStringLiteral("127.0.0.1"));
+        s.setValue(QStringLiteral("proxy/port"), 0);                // rejected by the checks
+        s.sync();
+        AddressTracker t(dir.path(), cheapOptions());
+        QCOMPARE(runPin(t, QStringLiteral("unlock"), QStringLiteral("1234")), QString());
+        t.refresh();
+        QTRY_VERIFY_WITH_TIMEOUT(!t.busy(), 10000);
+        const QVariantMap e = t.entries().first().toMap();
+        QVERIFY(e.value(QStringLiteral("failed")).toBool());        // refused, no direct request
+        QVERIFY(!e.value(QStringLiteral("error")).toString().isEmpty());
+        t.lock();
+        s.remove(QStringLiteral("proxy"));
+        s.sync();
+    }
+
     void lockWhenLeavingOffKeepsUnlocked()
     {
         freshSettings();

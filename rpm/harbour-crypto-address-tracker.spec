@@ -16,7 +16,7 @@ BuildRequires:  desktop-file-utils
 
 %description
 Keeps a list of public cryptocurrency addresses (Bitcoin for now) with optional labels and
-shows their confirmed balance, pending change and EUR value, plus the total. Watch-only:
+shows their confirmed balance, pending change and fiat value (EUR or USD), plus the total. Watch-only:
 no private keys, no seed phrases. Balances come from an Esplora API (mempool.space, with
 blockstream.info as fallback, or your own server) and the price from Kraken's public ticker.
 

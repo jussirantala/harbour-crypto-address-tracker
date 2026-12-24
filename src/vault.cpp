@@ -353,7 +353,7 @@ Vault::Error Vault::changePin(const QString &oldPin, const QString &newPin)
     QByteArray key;
     if (!deriveKey(newPin, kdf, &key))
         return CryptoMissing;
-    const QByteArray prevKey = m_key;
+    QByteArray prevKey = m_key;
     const Kdf prevKdf = m_kdf;
     const QByteArray prevSalt = m_salt;
     m_key = key;
@@ -364,6 +364,8 @@ Vault::Error Vault::changePin(const QString &oldPin, const QString &newPin)
         m_key = prevKey;
         m_kdf = prevKdf;
         m_salt = prevSalt;
+    } else {
+        Crypto::wipe(&prevKey);
     }
     return e;
 }

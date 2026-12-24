@@ -25,8 +25,8 @@ int main(int argc, char *argv[])
 {
     const bool demo = startDemo();
     QScopedPointer<QGuiApplication> app(SailfishApp::application(argc, argv));
+    AddressTracker tracker;                 // before the view: page destruction handlers still call it
     QScopedPointer<QQuickView> view(SailfishApp::createView());
-    AddressTracker tracker;
     if (demo)
         tracker.enableDemo();
     view->rootContext()->setContextProperty(QStringLiteral("tracker"), &tracker);
