@@ -817,7 +817,9 @@ void AddressTracker::startRequest()
     if (proxyInvalid()) {               // fail closed: never fall back to a direct connection
         Balance failed;
         failed.error = tr("Check the proxy settings");
-        finishJob(failed, FiatPrice(), false);
+        FiatPrice noPrice;
+        noPrice.error = failed.error;
+        finishJob(failed, noPrice, isPrice);
         scheduleNext(Privacy::randomDelayMs());
         return;
     }

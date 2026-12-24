@@ -803,6 +803,8 @@ private slots:
         QSignalSpy spy(&t, &AddressTracker::pinFinished);
         t.changePin(QStringLiteral("1234"), QStringLiteral("5678"));
         QVERIFY(t.pinBusy());
+        // a closed local port: no request leaves the machine
+        QCOMPARE(t.saveSettings(QStringLiteral("btc"), QString(), true, QStringLiteral("socks5"), QStringLiteral("127.0.0.1"), QStringLiteral("1")), QString());
         // a save from the UI thread while the worker changes key and file
         QCOMPARE(t.addAddress(QStringLiteral("btc"), GenesisAddress, QStringLiteral("During")), QString());
         QVERIFY(spy.wait(20000) || !spy.isEmpty());
