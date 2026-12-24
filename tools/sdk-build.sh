@@ -1,6 +1,6 @@
 #!/bin/bash
 # Runs inside the Sailfish OS Platform SDK container (coderus/sailfishos-platform-sdk-*):
-# unit tests under sb2 (qemu), then the RPM. Used by tools/build-on-jaska.sh and CI.
+# unit tests under sb2 (qemu), then the RPM. Used by CI.
 #
 #   tools/sdk-build.sh SRC_DIR OUT_DIR TARGET      e.g. /share /share/output SailfishOS-5.2.0.15-aarch64
 #
