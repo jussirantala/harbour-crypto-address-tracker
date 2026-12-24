@@ -168,6 +168,7 @@ private:
     int indexOf(const Chain *chain, const QString &address) const;
     void applyVaultData();
     bool persist();
+    bool proxyInvalid() const;
     void rearm(bool afterFailure = false);
     
     void startPin(const QString &op, std::function<int()> work);
@@ -200,6 +201,7 @@ private:
     int m_refreshMinutes = 15;
     bool m_demo = false;
     bool m_pinBusy = false;
+    bool m_persistPending = false;          // persist() was called while a PIN operation ran
     bool m_lockAfterPin = false;
     bool m_lockWhenLeaving = false;
     bool m_appActive = true;

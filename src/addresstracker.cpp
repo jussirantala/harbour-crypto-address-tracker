@@ -205,6 +205,11 @@ void AddressTracker::finishPin(const QString &op, int error, int wait)
     m_pinBusy = false;
     emit pinBusyChanged();
     const Vault::Error e = Vault::Error(error);
+    if (m_persistPending) {             // a save was asked for while the PIN work ran
+        m_persistPending = false;
+        if (op == QLatin1String("changePin") && unlocked())
+            persist();
+    }
     if (e == Vault::NoError && op != QLatin1String("changePin")) {
         applyVaultData();
         emit walletExistsChanged();
@@ -236,6 +241,7 @@ void AddressTracker::lock()
         m_reply = nullptr;              // onFinished would treat the abort as a result
         r->disconnect(this);
         r->abort();
+        r->manager()->deleteLater();    // the finished handler that did this is disconnected
         r->deleteLater();
     }
     clearHistory();
@@ -412,6 +418,10 @@ bool AddressTracker::persist()
         return true;                    // nothing is saved in demo mode
     if (!unlocked())
         return false;
+    if (m_pinBusy) {                    // the worker is changing key and file: write afterwards
+        m_persistPending = true;
+        return true;
+    }
     QJsonArray list;
     QJsonObject balances, prices;
     for (const Entry &e : m_entries) {
@@ -544,8 +554,12 @@ void AddressTracker::loadProxy()
     m_proxy.type = m_settings.value(QStringLiteral("proxy/type"), QStringLiteral("socks5")).toString();
     m_proxy.host = m_settings.value(QStringLiteral("proxy/host")).toString();
     m_proxy.port = m_settings.value(QStringLiteral("proxy/port"), 0).toInt();
-    if (Privacy::checkProxy(m_proxy) != Privacy::ProxyProblem::None)
-        m_proxy.enabled = false;
+    // an invalid saved proxy stays enabled: requests are refused, never sent directly
+}
+
+bool AddressTracker::proxyInvalid() const
+{
+    return Privacy::checkProxy(m_proxy) != Privacy::ProxyProblem::None;
 }
 
 QString AddressTracker::settingsProblem(const QString &chainId, const QString &baseText, bool proxyEnabled,
@@ -800,6 +814,13 @@ void AddressTracker::startRequest()
     const QString base = m_job.retried ? m_job.chain->fallbackBase() : effectiveBase(m_job.chain);
     const bool isPrice = m_job.address.isEmpty();
 
+    if (proxyInvalid()) {               // fail closed: never fall back to a direct connection
+        Balance failed;
+        failed.error = tr("Check the proxy settings");
+        finishJob(failed, FiatPrice(), false);
+        scheduleNext(Privacy::randomDelayMs());
+        return;
+    }
     // fail closed: a .onion name must never reach a resolver or a non-SOCKS5 path
     if (!isPrice && !Privacy::baseAllowed(base, m_proxy)) {
         Balance failed;
@@ -920,6 +941,7 @@ void AddressTracker::clearHistory()
         m_histReply = nullptr;
         r->disconnect(this);
         r->abort();
+        r->manager()->deleteLater();    // the finished handler that did this is disconnected
         r->deleteLater();
     }
     const bool had = m_histChain || !m_histTxs.isEmpty() || m_histBusy;
@@ -998,6 +1020,10 @@ void AddressTracker::sendHistoryRequest()
 {
     const Chain *chain = m_histChain;
     const QString base = m_histStep.retried ? chain->fallbackBase() : effectiveBase(chain);
+    if (proxyInvalid()) {
+        failHistory(tr("Check the proxy settings"));
+        return;
+    }
     if (!Privacy::baseAllowed(base, m_proxy)) {         // fail closed, as for balances
         failHistory(tr("A .onion server needs a SOCKS5 proxy"));
         return;
