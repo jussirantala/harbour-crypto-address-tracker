@@ -40,7 +40,7 @@ ver=$(sed -n 's/^Version:[[:space:]]*//p' "$SPEC")
 rm -rf ~/rpmbuild ~/pkg && mkdir -p ~/rpmbuild/SOURCES ~/pkg
 cp -a ~/build ~/pkg/"$NAME-$ver"
 tar -cjf ~/rpmbuild/SOURCES/"$NAME-$ver".tar.bz2 -C ~/pkg "$NAME-$ver"
-sb2 -t "$TARGET" -m sdk-build rpmbuild -bb --define "_topdir $HOME/rpmbuild" "$SPEC"
+sb2 -t "$TARGET" -m sdk-build rpmbuild -bb --target "${TARGET##*-}" --define "_topdir $HOME/rpmbuild" "$SPEC"
 
 mkdir -p "$OUT"
 cp ~/rpmbuild/RPMS/*/"$NAME"-[0-9]*.rpm "$OUT/"
