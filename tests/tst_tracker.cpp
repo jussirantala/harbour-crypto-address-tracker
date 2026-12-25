@@ -565,6 +565,39 @@ private slots:
         QVERIFY(Crypto::scrypt("password", "NaCl", 1024, 8, 16, &b));
         QCOMPARE(a, b);
         QCOMPARE(a.toHex().left(16), QByteArray("fdbabe1c9d347200"));      // RFC 7914: fd ba be 1c 9d 34 72 00 ...
+        // the first 32 bytes of the RFC 7914 output (the key is 32 bytes), so the result does not depend on the OpenSSL version
+        QCOMPARE(a.toHex(), QByteArray("fdbabe1c9d3472007856e7190d01e9fe7c6ad7cbc8237830e77376634b373162"));
+    }
+
+    void vaultFromEarlierBuildOpens()
+    {
+        // written by the 0.1.1 code built against OpenSSL 3 (Sailfish OS 5.2), PIN 246810, scrypt N=1024:
+        // the file format and the key derivation must not change with the OpenSSL version
+        const QByteArray file =
+            "{\n"
+            "    \"data\": \"Y5ibKuFFIwChATT+vYiHicJKxQRr7Ja0LNbPCYMrOjua5tg2CTHQQsh1CM936NnCrGoDDpSCfodKd9eUQEuEt8sMt3R5GCAgwXROLPWbHeFHEq9OqXD6gXH6XZy0tk03zHs=\",\n"
+            "    \"kdf\": {\n"
+            "        \"n\": 1024,\n"
+            "        \"name\": \"scrypt\",\n"
+            "        \"p\": 1,\n"
+            "        \"r\": 8,\n"
+            "        \"salt\": \"VFf7HrA0oPi3vpQur+3NIg==\"\n"
+            "    },\n"
+            "    \"nonce\": \"fbfehPTcL8MfZs3i\",\n"
+            "    \"v\": 1\n"
+            "}\n";
+        QTemporaryDir dir;
+        const QString path = dir.path() + QLatin1String("/addresses.json");
+        QFile f(path);
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        QCOMPARE(f.write(file), qint64(file.size()));
+        f.close();
+        Vault v(path, cheapOptions());
+        QCOMPARE(v.unlock(QStringLiteral("135790")), Vault::WrongPin);
+        QCOMPARE(v.unlock(QStringLiteral("246810")), Vault::NoError);
+        const QJsonObject entry = v.data().value(QStringLiteral("addresses")).toArray().first().toObject();
+        QCOMPARE(entry.value(QStringLiteral("address")).toString(), GenesisAddress);
+        QCOMPARE(entry.value(QStringLiteral("label")).toString(), QStringLiteral("Savings"));
     }
 
     void vaultRoundTrip()
