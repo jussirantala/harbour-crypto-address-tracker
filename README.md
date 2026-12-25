@@ -73,8 +73,13 @@ make linking them harder.
   are atomic (temporary file, then rename). Only non-secret settings (currency, interval, server
   URL, proxy) are kept in the normal settings file.
 - Key derivation runs on a worker thread with a busy indicator; it uses about 256 MB briefly.
-- Encryption uses the system OpenSSL (`libcrypto.so.3`), so Sailfish OS 5.1 or newer is needed (the 5.0 SDK target only has OpenSSL 1.1).
-  The release RPMs are built in CI against the 5.1.0.11 SDK target.
+- Encryption uses the system OpenSSL through plain EVP calls that exist in both OpenSSL 1.1.1 and 3
+  (AES-256-GCM, `EVP_PBE_scrypt`, `RAND_bytes`), so the encrypted file is the same with either.
+  The release RPMs are built in CI against the 4.6.0.13 SDK target, which links `libcrypto.so.1.1`
+  (still shipped as a compatibility library on newer releases). They are device-tested on
+  Sailfish OS 5.2 only; the package requirements are satisfiable from 4.4 upwards, but 4.x and 5.0
+  to 5.1 have not been tried. The Harbour validator rejects `libcrypto.so.1.1` as deprecated, so
+  these RPMs are not suitable for a Harbour store submission.
 - **Limits.** The PIN try counter is a plain file: someone who can copy the encrypted file can
   guess PINs offline at scrypt speed, so a short PIN is weak against that. While the app is
   unlocked the data is in memory. The sailjail sandbox gives the app only the *Internet*

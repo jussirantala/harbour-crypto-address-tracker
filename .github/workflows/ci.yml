@@ -1,8 +1,9 @@
 # Tests on every push and pull request. On a v* tag it also builds the RPMs with the
 # Sailfish OS Platform SDK (Docker images by coderus) and attaches them to a GitHub
 # release. The RPM build can also be started by hand from the Actions tab.
-# Built against the oldest SDK target that ships libcrypto.so.3 (5.1.0.11; 5.0.0.43 and older only have
-# libcrypto.so.1.1, which the Harbour validator lists as deprecated), so the packages install on 5.1 and newer.
+# Built against the 4.6.0.13 SDK target, so the packages do not need OpenSSL 3 (libcrypto.so.3) or glibc 2.34
+# and install on older Sailfish OS releases too. The code only uses OpenSSL calls that 1.1.1 and 3 share.
+# The Harbour validator rejects the resulting libcrypto.so.1.1 dependency, so these are not store packages.
 name: CI
 
 on:
@@ -14,7 +15,7 @@ on:
     inputs:
       sfos_version:
         description: Sailfish OS SDK target version to build against
-        default: 5.1.0.11
+        default: 4.6.0.13
 
 permissions:
   contents: read
@@ -25,7 +26,7 @@ concurrency:
   cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 env:
-  SFOS_VERSION: ${{ inputs.sfos_version || '5.1.0.11' }}
+  SFOS_VERSION: ${{ inputs.sfos_version || '4.6.0.13' }}
 
 jobs:
   actionlint:

@@ -1,5 +1,5 @@
 // harbour-crypto-address-tracker, GPL-3.0-or-later. AES-256-GCM, scrypt and random bytes from
-// the system OpenSSL (libcrypto.so.3, which the Harbour validator allows, so it is linked directly).
+// the system OpenSSL (libcrypto, 1.1.1 or 3: only calls available in both are used; linked directly).
 #pragma once
 
 #include <QByteArray>

@@ -19,7 +19,7 @@ bool available(QString *detail)
 {
     if (detail)
         detail->clear();
-    return true;                // linked directly: libcrypto.so.3 is a required library of the package
+    return true;                // linked directly: libcrypto is a required library of the package
 }
 
 bool randomBytes(int count, QByteArray *out)
